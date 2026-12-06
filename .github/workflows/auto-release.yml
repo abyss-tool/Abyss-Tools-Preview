@@ -38,7 +38,10 @@ permissions:
 jobs:
   auto-release:
     name: Version → Build → Publish (dual-repo)
+    # 新仓库（Abyss-Tools-Preview）没有发布签名与 RELEASE_TOKEN 机密，
+    # 自动发版只会推进版本号后失败 —— 显式限定只在主仓运行，避免污染历史。
     if: >-
+      github.repository == 'abyss-tool/Abyss-Tools' &&
       !startsWith(github.event.head_commit.message, 'chore(release):') &&
       !contains(github.event.head_commit.message, '[skip release]')
     runs-on: ubuntu-latest

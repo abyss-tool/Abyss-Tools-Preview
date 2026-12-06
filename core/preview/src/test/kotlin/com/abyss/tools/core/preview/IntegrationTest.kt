@@ -110,6 +110,14 @@ class PreviewParserTest {
     }
 
     @Test
+    fun `corrupt json degrades to text`() = runBlocking {
+        val result = parser.parse(ByteArraySource("{ broken".toByteArray()), request("a.json"))
+        assertTrue(result is PreviewResult.Degraded)
+        assertEquals(DegradeReason.Corrupt, (result as PreviewResult.Degraded).reason)
+        assertTrue(result.descriptor is PreviewDescriptor.Text)
+    }
+
+    @Test
     fun `unknown text falls back to text`() = runBlocking {
         val result = parser.parse(ByteArraySource("just text".toByteArray()), request("a.unknownext"))
         assertTrue(result is PreviewResult.Ok || result is PreviewResult.Degraded)

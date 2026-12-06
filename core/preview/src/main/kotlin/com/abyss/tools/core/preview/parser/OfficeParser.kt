@@ -106,7 +106,7 @@ object OfficeParser {
     }
 
     /** OOXML 元素带命名空间前缀（w: / a: / p:），比较时只取 local name。 */
-    private fun local(name: String): String = name.substringAfter(':')
+    private fun local(name: String?): String = (name ?: "").substringAfter(':')
 
     private fun textOf(node: TreeNode): String {
         val sb = StringBuilder()

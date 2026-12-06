@@ -215,7 +215,7 @@ class ParserRegistryTest {
                 Fake("high", 200, com.abyss.tools.core.preview.contract.Match.Exact),
             ),
         )
-        assertEquals("high", registry.resolve(Fixtures.signal(ByteArray(4))).key)
+        assertEquals("high", registry.resolve(Fixtures.signal(ByteArray(4)))?.key)
     }
 
     @Test
@@ -226,7 +226,7 @@ class ParserRegistryTest {
                 Fake("a", 100, com.abyss.tools.core.preview.contract.Match.Exact),
             ),
         )
-        assertEquals("a", registry.resolve(Fixtures.signal(ByteArray(4))).key)
+        assertEquals("a", registry.resolve(Fixtures.signal(ByteArray(4)))?.key)
     }
 
     @Test

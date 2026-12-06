@@ -114,8 +114,8 @@ object XlsxParser {
                 if (col >= maxCols) continue
                 while (cells.size < col) cells.add(SheetCell(""))
                 val type = cell.attributes["t"]
-                val value = cell.children.firstOrNull { it.name == "v" }?.value
-                val formula = cell.children.firstOrNull { it.name == "f" }?.value
+                val value = cell.children.firstOrNull { it.name == "v" }?.let { textOf(it) }
+                val formula = cell.children.firstOrNull { it.name == "f" }?.let { textOf(it) }
                 val text: String = when (type) {
                     "s" -> value?.toIntOrNull()?.let { shared.getOrNull(it) } ?: ""
                     "inlineStr" -> textOf(cell.children.firstOrNull { it.name == "is" } ?: cell)

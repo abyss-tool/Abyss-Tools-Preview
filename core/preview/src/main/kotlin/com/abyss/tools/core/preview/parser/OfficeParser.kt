@@ -40,7 +40,7 @@ object OfficeParser {
             val root = runCatching { XmlParser.parse(bytes.decodeToString()) }.getOrNull() ?: continue
             val paragraphs = ArrayList<List<RichSpan>>()
             for (p in descendants(root)) {
-                if (p.name != "a:p") continue
+                if (local(p.name) != "p") continue
                 val text = textOf(p).trim()
                 if (text.isNotEmpty()) paragraphs.add(listOf(RichSpan(text)))
             }
@@ -59,9 +59,9 @@ object OfficeParser {
 
     private fun walkParagraphs(root: TreeNode, out: MutableList<DocBlock>) {
         // 只遍历 body 的直接子节点：表格单元格里的段落不重复输出
-        val body = descendants(root).firstOrNull { it.name == "body" } ?: root
+        val body = descendants(root).firstOrNull { local(it.name) == "body" } ?: root
         for (node in body.children) {
-            when (node.name) {
+            when (local(node.name)) {
                 "p" -> out.add(paragraphOf(node))
                 "tbl" -> out.add(tableOf(node))
             }
@@ -69,9 +69,9 @@ object OfficeParser {
     }
 
     private fun paragraphOf(p: TreeNode): DocBlock {
-        val style = p.children.firstOrNull { it.name == "pPr" }
-            ?.children?.firstOrNull { it.name == "pStyle" }
-            ?.attributes?.get("val")
+        val style = p.children.firstOrNull { local(it.name) == "pPr" }
+            ?.children?.firstOrNull { local(it.name) == "pStyle" }
+            ?.attributes?.let { it["w:val"] ?: it["val"] }
         val text = textOf(p)
         if (text.isBlank()) return DocBlock.Paragraph(emptyList())
         val level = headingLevel(style)
@@ -97,13 +97,16 @@ object OfficeParser {
 
     private fun tableOf(table: TreeNode): DocBlock {
         val rows = ArrayList<List<String>>()
-        for (tr in table.children.filter { it.name == "tr" }) {
-            val cells = tr.children.filter { it.name == "tc" }.map { cell -> textOf(cell).trim() }
+        for (tr in table.children.filter { local(it.name) == "tr" }) {
+            val cells = tr.children.filter { local(it.name) == "tc" }.map { cell -> textOf(cell).trim() }
             rows.add(cells)
         }
         if (rows.isEmpty()) return DocBlock.Paragraph(emptyList())
         return DocBlock.Table(rows.first(), rows.drop(1))
     }
+
+    /** OOXML 元素带命名空间前缀（w: / a: / p:），比较时只取 local name。 */
+    private fun local(name: String): String = name.substringAfter(':')
 
     private fun textOf(node: TreeNode): String {
         val sb = StringBuilder()

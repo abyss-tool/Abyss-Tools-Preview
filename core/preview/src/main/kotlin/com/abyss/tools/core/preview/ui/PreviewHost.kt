@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Toc
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.abyss.tools.core.designsystem.glass.AbyssGlassSurface
@@ -87,6 +92,7 @@ fun PreviewHost(
     var query by remember { mutableStateOf("") }
     var prefsOpen by remember { mutableStateOf(false) }
     var tocOpen by remember { mutableStateOf(false) }
+    var tocAnchor by remember { mutableStateOf(-1) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(request) { controller.open(request) }
@@ -96,6 +102,7 @@ fun PreviewHost(
 
     val state = controller.state
     val hits = remember(state.descriptor, query) { searchHits(state.descriptor, query) }
+    val shareText = remember(state.descriptor) { exportText(state.descriptor) }
 
     BackHandler(enabled = searchOpen || prefsOpen || tocOpen || childRequest != null) {
         when {
@@ -115,12 +122,18 @@ fun PreviewHost(
         return
     }
 
-    Box(
+    BoxWithConstraints(
         modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        val wide = maxWidth >= 840.dp
+        val toc = tocOf(state.descriptor)
+        Row(Modifier.fillMaxSize()) {
+            if (wide && toc.isNotEmpty()) {
+                TocRail(toc = toc, onSelect = { anchor -> tocAnchor = anchor })
+            }
+            Column(Modifier.weight(1f).fillMaxHeight()) {
             if (!compact) {
                 PreviewTopBar(
                     title = state.fileName,
@@ -130,7 +143,8 @@ fun PreviewHost(
                     onSearch = { searchOpen = true },
                     onToc = { tocOpen = true },
                     onPrefs = { prefsOpen = true },
-                    hasToc = tocOf(state.descriptor).isNotEmpty(),
+                    onShare = shareText?.let { text -> { sharePlainText(context, text) } },
+                    hasToc = toc.isNotEmpty(),
                     searchable = state.descriptor.isSearchable(),
                 )
             }
@@ -148,6 +162,7 @@ fun PreviewHost(
                                 prefs = state.prefs,
                                 query = query,
                                 modifier = Modifier.fillMaxSize(),
+                                scrollTo = tocAnchor,
                                 onOpenEntry = { name ->
                                     scope.launch {
                                         val file = controller.extractEntry(name)
@@ -177,8 +192,9 @@ fun PreviewHost(
                     onSearch = { searchOpen = true },
                     onToc = { tocOpen = true },
                     onPrefs = { prefsOpen = true },
-                    hasToc = tocOf(state.descriptor).isNotEmpty(),
+                    hasToc = toc.isNotEmpty(),
                 )
+            }
             }
         }
 
@@ -199,8 +215,12 @@ fun PreviewHost(
         }
         if (tocOpen) {
             TocSheet(
-                toc = tocOf(state.descriptor),
+                toc = toc,
                 onDismiss = { tocOpen = false },
+                onSelect = { anchor ->
+                    tocAnchor = anchor
+                    tocOpen = false
+                },
             )
         }
     }
@@ -215,6 +235,7 @@ private fun PreviewTopBar(
     onSearch: () -> Unit,
     onToc: () -> Unit,
     onPrefs: () -> Unit,
+    onShare: (() -> Unit)?,
     hasToc: Boolean,
     searchable: Boolean,
 ) {
@@ -260,6 +281,11 @@ private fun PreviewTopBar(
             if (searchable) {
                 IconButton(onClick = onSearch) {
                     Icon(Icons.Rounded.Search, contentDescription = stringResourceCompat(R.string.preview_search))
+                }
+            }
+            if (onShare != null) {
+                IconButton(onClick = onShare) {
+                    Icon(Icons.Rounded.Share, contentDescription = stringResourceCompat(R.string.preview_share))
                 }
             }
             if (hasToc) {
@@ -318,7 +344,9 @@ private fun PreviewBottomBar(
 private fun LoadingPane() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator()
+            CircularProgressIndicator(
+                modifier = Modifier.semantics { contentDescription = "loading" },
+            )
             Spacer(Modifier.height(12.dp))
             Text(
                 text = stringResourceCompat(R.string.preview_loading),
@@ -502,6 +530,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 private fun TocSheet(
     toc: List<com.abyss.tools.core.preview.contract.TocEntry>,
     onDismiss: () -> Unit,
+    onSelect: (Int) -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
@@ -518,12 +547,57 @@ private fun TocSheet(
                         color = if (entry.level <= 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onDismiss() }
+                            .clickable { onSelect(entry.anchor) }
                             .padding(start = (20 + (entry.level - 1) * 12).dp, top = 8.dp, bottom = 8.dp, end = 20.dp),
                     )
                 }
             }
         }
+    }
+}
+
+/** 大屏（≥840dp）常驻目录栏：与浮层目录共用同一份 TocEntry。 */
+@Composable
+private fun TocRail(
+    toc: List<com.abyss.tools.core.preview.contract.TocEntry>,
+    onSelect: (Int) -> Unit,
+) {
+    Column(
+        Modifier
+            .width(240.dp)
+            .fillMaxHeight()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .padding(horizontal = 12.dp, vertical = 16.dp),
+    ) {
+        Text(
+            text = stringResourceCompat(R.string.preview_toc),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+        LazyColumn {
+            items(toc, key = { it.anchor }) { entry ->
+                Text(
+                    text = entry.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (entry.level <= 2) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onSelect(entry.anchor) }
+                        .padding(start = ((entry.level - 1) * 12).dp, top = 8.dp, bottom = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun sharePlainText(context: android.content.Context, text: String) {
+    runCatching {
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text.take(200_000))
+        }
+        context.startActivity(android.content.Intent.createChooser(intent, null))
     }
 }
 

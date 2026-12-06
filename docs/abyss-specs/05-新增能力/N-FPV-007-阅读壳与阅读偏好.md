@@ -56,3 +56,5 @@
 | AC-002 | HTML 外链请求计数为 0 | `HtmlSandbox` 五重锁代码审阅 |
 | AC-003 | SVG 含 DOCTYPE 被拒 | `SvgParserTest#svg doctype is rejected` |
 | AC-004 | 图片解码前做尺寸探测 | `ImageLoader` 代码审阅 |
+| AC-005 | 大屏目录栏与浮层目录共用同一份 `TocEntry` | 代码审阅（`PreviewHost.TocRail`） |
+| AC-006 | 分享导出的文本与 `exportText` 一致 | 代码审阅 + 手测 |

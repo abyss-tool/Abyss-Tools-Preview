@@ -299,3 +299,56 @@ class CodeLexerTest {
         assertTrue(tokens.isNotEmpty())
     }
 }
+
+class EdgeCaseTest {
+
+    @Test
+    fun `csv with utf8 bom`() {
+        val bytes = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte()) + "a,b\n1,2".toByteArray()
+        val result = CsvParser.parse(bytes)
+        assertEquals("a", result.rows[0][0])
+    }
+
+    @Test
+    fun `json node limit trips`() {
+        val text = "[" + (1..5000).joinToString(",") + "]"
+        try {
+            JsonParser.parse(text, maxNodes = 100)
+            fail("expected TooLarge")
+        } catch (e: TooLargeException) {
+            assertTrue(e.message!!.contains("节点"))
+        }
+    }
+
+    @Test
+    fun `markdown setext heading`() {
+        val result = MarkdownParser.parse("Title\n=====\n\nbody")
+        val heading = result.blocks.first() as com.abyss.tools.core.preview.contract.DocBlock.Heading
+        assertEquals(1, heading.level)
+    }
+
+    @Test
+    fun `yaml anchor alias`() {
+        val root = YamlParser.parse("base: &b value\nother: *b\n")
+        assertEquals("value", root.children.first { it.name == "other" }.value)
+    }
+
+    @Test
+    fun `hex dump paging boundaries`() {
+        val bytes = ByteArray(33) { 1 }
+        val rows = com.abyss.tools.core.preview.parser.HexDump.rows(bytes)
+        assertEquals(3, rows.size)
+        assertEquals(32L, rows[2].offset)
+    }
+
+    @Test
+    fun `xml depth limit trips`() {
+        val deep = "<a>".repeat(80) + "</a>".repeat(80)
+        try {
+            XmlParser.parse(deep, maxDepth = 10)
+            fail("expected TooLarge")
+        } catch (e: TooLargeException) {
+            assertTrue(e.message!!.contains("深度"))
+        }
+    }
+}

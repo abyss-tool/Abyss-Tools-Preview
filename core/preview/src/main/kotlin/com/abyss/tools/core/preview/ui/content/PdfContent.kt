@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.abyss.tools.core.preview.contract.PageBitmap
 import com.abyss.tools.core.preview.contract.PreviewDescriptor
@@ -75,12 +78,18 @@ fun PdfContent(
         value = renderer.render(page, targetWidth)
     }
 
+    val pageDescription = stringResource(
+        com.abyss.tools.core.preview.R.string.preview_page,
+        page + 1,
+        pageCount.coerceAtLeast(1),
+    )
     Column(modifier.fillMaxSize()) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest),
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .semantics { contentDescription = pageDescription },
             contentAlignment = Alignment.Center,
         ) {
             val bmp = bitmap

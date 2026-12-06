@@ -22,12 +22,13 @@ fun DescriptorContent(
     prefs: ReaderPrefs,
     query: String,
     modifier: Modifier = Modifier,
+    scrollTo: Int = -1,
     onOpenEntry: (String) -> Unit = {},
 ) {
     when (descriptor) {
         is PreviewDescriptor.Text -> TextContent(descriptor, prefs, query, modifier)
         is PreviewDescriptor.Code -> CodeContent(descriptor, prefs, query, modifier)
-        is PreviewDescriptor.Markdown -> MarkdownContent(descriptor, prefs, modifier)
+        is PreviewDescriptor.Markdown -> MarkdownContent(descriptor, prefs, modifier, scrollTo)
         is PreviewDescriptor.Structured -> TreeContent(descriptor, prefs, modifier)
         is PreviewDescriptor.Table -> TableContent(descriptor, prefs, modifier)
         is PreviewDescriptor.Pdf -> if (source != null) {
@@ -47,6 +48,22 @@ fun DescriptorContent(
         is PreviewDescriptor.Document -> DocumentContent(descriptor, prefs, modifier)
         is PreviewDescriptor.Vector -> SvgContent(descriptor.scene, modifier)
     }
+}
+
+/** 导出纯文本（分享 / 复制用）；不可导出的格式返回 null。 */
+fun exportText(descriptor: PreviewDescriptor?): String? = when (descriptor) {
+    null -> null
+    is PreviewDescriptor.Text -> descriptor.lines.joinToString("\n")
+    is PreviewDescriptor.Code -> descriptor.lines.joinToString("\n")
+    is PreviewDescriptor.Markdown -> descriptor.blocks.joinToString("\n\n") { blockText(it) }
+    is PreviewDescriptor.Structured -> descriptor.raw
+    is PreviewDescriptor.Table -> descriptor.sheets.joinToString("\n\n") { sheet ->
+        sheet.name + "\n" + sheet.rows.joinToString("\n") { row ->
+            row.joinToString("\t") { it.value }
+        }
+    }
+    is PreviewDescriptor.Document -> descriptor.blocks.joinToString("\n\n") { blockText(it) }
+    else -> null
 }
 
 /** 可查找行：文本/代码/Markdown/结构化/表格参与，PDF 与二进制不参与。 */

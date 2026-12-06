@@ -67,6 +67,7 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Warning
@@ -106,6 +107,7 @@ object AbyssIcons {
         "wallpaper" -> Icons.Rounded.Wallpaper
         "lan" -> Icons.Rounded.Lan
         "backup" -> Icons.Rounded.Backup
+        "preview" -> Icons.Rounded.Visibility
         "dashboard" -> Icons.Rounded.Dashboard
         "explore" -> Icons.Rounded.Explore
         "settings" -> Icons.Rounded.Settings

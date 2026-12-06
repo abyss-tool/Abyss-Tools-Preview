@@ -128,6 +128,7 @@ dependencies {
     implementation(project(":core:update"))
     implementation(project(":core:plugin"))
     implementation(project(":core:shell"))
+    implementation(project(":core:preview"))
     implementation(project(":plugin-sdk:plugin-api"))
     implementation(project(":feature:dashboard"))
     implementation(project(":feature:navhub"))

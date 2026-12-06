@@ -78,6 +78,7 @@ import com.abyss.tools.feature.navhub.ToolScreen
 import com.abyss.tools.feature.netaudit.NetAuditScreen
 import com.abyss.tools.feature.plugins.PluginDetailScreen
 import com.abyss.tools.feature.plugins.PluginHubScreen
+import com.abyss.tools.core.preview.ui.PreviewScreen
 import com.abyss.tools.feature.privacyguard.PrivacyGuardScreen
 import com.abyss.tools.feature.qrcraft.QrCraftScreen
 import com.abyss.tools.feature.sandbox.SandboxScreen
@@ -635,6 +636,11 @@ fun AbyssRoot(
                                     shizukuStatus = shizukuStatus,
                                     onRequestShizukuPermission = onRequestShizukuPermission,
                                     onOpenShizuku = onOpenShizuku,
+                                    onBack = { backStack.pop() },
+                                )
+
+                                // ── N-FPV-001（v0.11.28）：文件预览 ──────────────
+                                ToolCatalog.ID_FILE_PREVIEW -> PreviewScreen(
                                     onBack = { backStack.pop() },
                                 )
 

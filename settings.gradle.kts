@@ -45,6 +45,7 @@ rootProject.name = "abyss-tools"
 // :core:update             补丁更新引擎（version.json/patches.json 客户端 + 补丁应用）
 // :core:plugin             插件框架（仓库索引拉取 / 安装器 / 插件补丁通道）
 // :core:shell              Shizuku 执行层（伪装四件套 / 内置工具的 adb shell 通道）
+// :core:preview            文件预览库（N-FPV：离线只读预览内核，任何 Uri 都能打开一个页面）
 // :plugin-sdk:plugin-api   插件契约（宿主 ↔ 插件共享，含 manifest schema）
 // :feature:dashboard       仪表盘
 // :feature:navhub          导航（分类工具目录，第一类 = 插件）
@@ -59,6 +60,7 @@ include(":core:designsystem")
 include(":core:update")
 include(":core:plugin")
 include(":core:shell")
+include(":core:preview")
 include(":plugin-sdk:plugin-api")
 include(":feature:dashboard")
 include(":feature:navhub")

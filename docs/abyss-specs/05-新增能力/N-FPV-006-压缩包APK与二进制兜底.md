@@ -1,0 +1,60 @@
+# N-FPV-006 · 压缩包、APK 与二进制兜底
+
+> 深渊工具 Abyss Tools · 软件规格说明书（新增能力）  
+> 状态：**已实现（v0.11.28）** ｜ 优先级：**P1** ｜ 里程碑：**M2** ｜ 承载形态：**新增能力**
+
+| 项 | 值 |
+| --- | --- |
+| 规格编号 | `N-FPV-006` |
+| 所属域 | 新增能力 |
+| 承载形态 | 新增能力（库模块 `:core:preview`） |
+| 当前状态 | 已实现（v0.11.28 · 目录 / 二次预览 / AXML / 签名摘要 / hex 兜底） |
+| 优先级 / 里程碑 | P1 / M2 |
+| 组织与基线 | abyss-tool 组织；v0.11.27 / versionCode 101 |
+| 标签 | 预览 · 压缩包 · APK · 二进制 |
+
+## 1. 压缩包
+
+- `ArchiveInspector` 只列目录，不解压；条目名做路径穿越 / 绝对路径 / 层级校验。
+- 点击条目由宿主解到私有临时文件（单条目 ≤ 32MB），复用同一套解析器嵌套预览。
+- `7z` / `rar` 只做魔数识别 + 元信息 + 外部打开（无纯 Kotlin 实现，不引入 `.so`）。
+
+## 2. APK
+
+只读三样东西：二进制 AndroidManifest.xml（AXML）、META-INF 签名块、条目目录。
+
+| 字段 | 来源 |
+|---|---|
+| package / versionName / versionCode | manifest 属性 |
+| minSdk / targetSdk | `<uses-sdk>` |
+| label / icon | `<application>`（label 取字面值，`@string` 引用回退包名） |
+| permissions | `<uses-permission>` |
+| certs | `META-INF/*.RSA` / `*.DSA` / `*.EC`，`CertificateFactory` 解析 |
+
+预览只呈现事实，不校验信任链、不下「可信」结论。
+
+## 3. 二进制兜底
+
+Binary 页内容：文件名 / 大小 / 魔数 / MIME 推测 / SHA-256（流式）/ 前 4KB hex dump
+（16 字节一行 + ASCII 侧栏）/「用其他应用打开」。
+
+## 4. 功能需求
+
+| 编号 | 需求描述（原子、可验证） |
+|---|---|
+| FR-001 | 条目名含 `..` / 绝对路径 / 反斜杠 / 超 32 层即拒绝。 |
+| FR-002 | 解压比 > 100:1、条目 > 10000、总量 > 512MB 即拒绝。 |
+| FR-003 | 嵌套预览深度上限 3 层，总预算共享。 |
+| FR-004 | AXML 解析失败时落 `Corrupt`，不崩溃。 |
+| FR-005 | hex 只渲染一页（256 行），不整读文件。 |
+| FR-006 | SHA-256 分块计算，可取消。 |
+
+## 5. 验收判据
+
+| 编号 | 判据 | 验证方式 |
+|---|---|---|
+| AC-001 | 路径穿越 / 绝对路径 / 深层条目被拒 | `ArchiveLimitsTest` |
+| AC-002 | zip bomb 解压比触发拒绝 | `ArchiveLimitsTest#bomb ratio trips` |
+| AC-003 | 条目数超限触发拒绝 | `ArchiveLimitsTest#entry count limit trips` |
+| AC-004 | SHA-256 与标准向量一致 | `HashAndDumpTest#sha256 known vector` |
+| AC-005 | hex 行 16 字节、偏移递增 | `HashAndDumpTest#hex rows are 16 bytes per line` |

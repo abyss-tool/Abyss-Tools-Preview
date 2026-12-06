@@ -91,6 +91,9 @@ object ToolCatalog {
     const val ID_APP_MANAGER = "app-manager"
     const val ID_SHIZUKU_KIT = "shizuku-kit"
     const val ID_QR_CRAFT = "qr-craft"
+
+    /** N-FPV-001（v0.11.28）：文件预览（离线只读预览内核）。 */
+    const val ID_FILE_PREVIEW = "file-preview"
     const val ID_TASK_BLUEPRINT = "task-blueprint"
     const val ID_AUTOMATION = "automation"
     const val ID_DYNAMIC_ISLAND = "dynamic-island"
@@ -530,6 +533,16 @@ object ToolCatalog {
                     mode("恢复安装", setOf(INST), "装回备份 APK"),
                 ),
             ),
+        ),
+
+        // ── 数据与备份（N-FPV-001）：离线文件预览 ──────────────────────
+        ToolDef(
+            id = ID_FILE_PREVIEW,
+            title = "文件预览",
+            category = ToolCategory.DATA,
+            status = ToolStatus.BUILT_IN,
+            iconKey = "preview",
+            access = ToolAccess(),
         ),
 
         // ── 系统工具：临时时间修改（保留占位）──────────────────────────

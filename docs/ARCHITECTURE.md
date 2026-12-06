@@ -20,6 +20,7 @@
 ├───────────────────────────────────────────────────────────────┤
 │ :core:plugin（索引/安装器/插件补丁通道）  :core:update（补丁引擎）│
 │ :core:shell（Shizuku adb shell 网关 + 指令编排，伪装四件套共用）│
+│ :core:preview（文件预览库：离线只读预览内核，N-FPV-001~008）    │
 │    └── :plugin-sdk:plugin-api（契约）      └── :core:common     │
 │                                                （SemVer/目录/渠道）│
 └───────────────────────────────────────────────────────────────┘
@@ -30,6 +31,10 @@
 - `app → feature:* → designsystem → vendor:backdrop`
 - `feature:* → core:{common,plugin,update,shell}`
 - `core:plugin → core:update → core:common`；`core:plugin → plugin-sdk`
+- `core:preview`：Android 库（Compose UI + 系统 PdfRenderer / WebView 沙箱），
+  但契约 / 路由 / 解析三层是纯 Kotlin，`:core:preview:testDebugUnitTest`
+  即全量行为验证；依赖方向 `app → core:preview → core:designsystem`，
+  无任何模块反向依赖 preview 的实现层。
 - `core:shell`：Android 库（Shizuku AAR）但指令编排（ShizukuCommands）
   零 Android 依赖可单测；接口隔离（ShellGateway）对齐 ApkInstallGateway 模式
 - 纯 JVM 模块（common / update / plugin / plugin-sdk）：单测零 Android

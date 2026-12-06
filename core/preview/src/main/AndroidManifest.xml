@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  N-FPV-002 · 离线边界：本模块不申请任何网络权限。
+  预览过程不发起网络请求，也不向任何远端上报文件内容。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

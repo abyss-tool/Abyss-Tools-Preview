@@ -1,0 +1,7 @@
+{
+  "name": "Abyss-Tools",
+  "version": "0.11.28",
+  "offline": true,
+  "modules": ["preview", "terminal", "backup"],
+  "limits": {"maxBytes": 67108864, "parseTimeoutMs": 30000}
+}

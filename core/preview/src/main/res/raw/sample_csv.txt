@@ -1,0 +1,4 @@
+name,size,type
+preview.kt,20480,code
+demo.json,512,data
+notes.md,1024,text

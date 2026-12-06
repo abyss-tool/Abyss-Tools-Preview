@@ -1,0 +1,26 @@
+{
+  "schema": "abyss-preview-renderers/v1",
+  "module": ":core:preview",
+  "spec": "N-FPV-003",
+  "renderers": [
+    {"key": "binary",  "priority": 0,   "supports": "always",                      "deps": [], "license": "Apache-2.0"},
+    {"key": "text",    "priority": 10,  "supports": "txt/log/* decodable",         "deps": [], "license": "Apache-2.0"},
+    {"key": "csv",     "priority": 110, "supports": "csv/tsv",                     "deps": [], "license": "Apache-2.0"},
+    {"key": "json",    "priority": 120, "supports": "json/json5/jsonl/geojson",    "deps": [], "license": "Apache-2.0"},
+    {"key": "xml",     "priority": 120, "supports": "xml/plist/xsl/xsd",            "deps": [], "license": "Apache-2.0"},
+    {"key": "yaml",    "priority": 120, "supports": "yml/yaml",                    "deps": [], "license": "Apache-2.0"},
+    {"key": "markdown","priority": 130, "supports": "md/markdown/mdown/mkd",        "deps": [], "license": "Apache-2.0"},
+    {"key": "code",    "priority": 140, "supports": "28 languages",                "deps": [], "license": "Apache-2.0"},
+    {"key": "html",    "priority": 150, "supports": "html/htm/xhtml",              "deps": ["android.webkit.WebView"], "license": "Apache-2.0"},
+    {"key": "image",   "priority": 200, "supports": "png/jpg/gif/webp/bmp/ico/heic","deps": ["android.graphics.BitmapFactory"], "license": "Apache-2.0"},
+    {"key": "svg",     "priority": 210, "supports": "svg",                          "deps": [], "license": "Apache-2.0"},
+    {"key": "pdf",     "priority": 220, "supports": "pdf",                          "deps": ["android.graphics.pdf.PdfRenderer"], "license": "Apache-2.0"},
+    {"key": "xlsx",    "priority": 230, "supports": "xlsx/xlsm/xlsb",                "deps": [], "license": "Apache-2.0"},
+    {"key": "docx",    "priority": 240, "supports": "docx",                         "deps": [], "license": "Apache-2.0"},
+    {"key": "pptx",    "priority": 250, "supports": "pptx",                         "deps": [], "license": "Apache-2.0"},
+    {"key": "archive", "priority": 300, "supports": "zip/jar/7z/rar/tar/gz",        "deps": [], "license": "Apache-2.0"},
+    {"key": "apk",     "priority": 310, "supports": "apk",                          "deps": [], "license": "Apache-2.0"},
+    {"key": "font",    "priority": 320, "supports": "ttf/otf/ttc/woff/woff2",       "deps": ["android.graphics.Typeface"], "license": "Apache-2.0"},
+    {"key": "media",   "priority": 330, "supports": "mp3/wav/flac/ogg/mp4/mkv/webm","deps": ["android.media.MediaPlayer"], "license": "Apache-2.0"}
+  ]
+}

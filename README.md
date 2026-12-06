@@ -64,6 +64,7 @@
 | `:core:update` | 补丁更新引擎：version.json 客户端 + abyss-patch-v1 数据补丁（备份/回滚） |
 | `:core:plugin` | 插件框架：中心索引 / 安装器 / 插件补丁通道 |
 | `:core:shell` | Shizuku 执行层：adb shell 网关 + 指令编排（可单测）|
+| `:core:preview` | 文件预览库（N-FPV-001~008）：离线只读预览内核，任何 Uri 都能打开一个页面（19 种解析器 / 四级降级链 / 零网络权限） |
 | `:plugin-sdk:plugin-api` | 插件契约（宿主 ↔ 插件共享 ABI） |
 | `:feature:*` | dashboard / navhub / plugins / **disguise（伪装四件套）** / **onboarding（新手引导）** / settings / **appmgr（应用管理器）** / **shizukukit（Shizuku 工具箱）** / **qrcraft（二维码工坊）** / **blueprint（任务蓝图 + 自动化，v0.9 双模式调度）** / **island（灵动岛悬浮球）** / **wallpaper（动态壁纸）** / **terminal（内置终端，v0.10.24 VT/ANSI 渲染内核）** / **scriptlab（脚本实验室）** / **sandbox（隔离空间）** / **media（媒体实验室）** / **netaudit（流量审计）** / **backup（备份迁移）** / **battery（电池医生，耗电排行 / 后台收编 / 内存信息）** / **syspower（系统控制中心，v0.11 五页签 + 隐私与管控）** / **widgets（组件工坊，v0.9 组件银河四成员）** |
 

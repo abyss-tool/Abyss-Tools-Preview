@@ -68,9 +68,11 @@ object MarkdownParser {
                 continue
             }
 
-            // Setext 标题（段落之后紧跟 === / ---）
-            if (paragraphStart >= 0 && (trimmed == "===" || trimmed == "---")) {
-                val level = if (trimmed == "===") 1 else 2
+            // Setext 标题（段落之后紧跟 === / ---，允许任意长度 ≥2）
+            val isSetextH1 = trimmed.length >= 2 && trimmed.all { it == '=' }
+            val isSetextH2 = trimmed.length >= 2 && trimmed.all { it == '-' }
+            if (paragraphStart >= 0 && (isSetextH1 || isSetextH2)) {
+                val level = if (isSetextH1) 1 else 2
                 val title = paragraph.toString().trim()
                 paragraph.setLength(0)
                 paragraphStart = -1

@@ -86,7 +86,9 @@ class PreviewParserTest {
     @Test
     fun `zip becomes archive`() = runBlocking {
         val bytes = Fixtures.zip("a.txt" to "hello")
-        val result = parser.parse(ByteArraySource(bytes), request("a.zip")) as PreviewResult.Ok
+        // ZipFile 需要可随机访问的文件，内存源会走降级链
+        val source = com.abyss.tools.core.preview.contract.FileSource(tempZip(bytes))
+        val result = parser.parse(source, request("a.zip")) as PreviewResult.Ok
         val archive = result.descriptor as PreviewDescriptor.Archive
         assertEquals(1, archive.entries.size)
     }

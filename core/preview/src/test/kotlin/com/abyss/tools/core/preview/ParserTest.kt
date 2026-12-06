@@ -147,7 +147,7 @@ class XmlParserTest {
         val root = XmlParser.parse("""<root a="1"><child>hi</child></root>""")
         assertEquals("root", root.name)
         assertEquals("1", root.attributes["a"])
-        assertEquals("hi", root.children[0].value)
+        assertEquals("hi", root.children[0].children[0].value)
     }
 
     @Test

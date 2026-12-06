@@ -70,6 +70,7 @@ object MagicTable {
         MagicSignature("OGG", "audio/ogg", listOf(0 to "4F 67 67 53")),
         MagicSignature("MP3_ID3", "audio/mpeg", listOf(0 to "49 44 33")),
         MagicSignature("MP3", "audio/mpeg", listOf(0 to "FF FB")),
+        MagicSignature("AVIF", "image/avif", listOf(4 to "66 74 79 70", 8 to "61 76 69 66")),
         MagicSignature("MP4", "video/mp4", listOf(4 to "66 74 79 70")),
         MagicSignature("MATROSKA", "video/x-matroska", listOf(0 to "1A 45 DF A3")),
         MagicSignature("WAV", "audio/wav", listOf(0 to "52 49 46 46", 8 to "57 41 56 45")),
@@ -83,6 +84,7 @@ object MagicTable {
         MagicSignature("WOFF", "font/woff", listOf(0 to "77 4F 46 46")),
         MagicSignature("WOFF2", "font/woff2", listOf(0 to "77 4F 46 32")),
         MagicSignature("JP2", "image/jp2", listOf(0 to "00 00 00 0C 6A 50 20 20")),
+        MagicSignature("JPEGXL", "image/jxl", listOf(0 to "FF 0A")),
     )
 
     /** 命中的第一条签名（列表顺序即优先级，同前缀时更具体的在前）。 */

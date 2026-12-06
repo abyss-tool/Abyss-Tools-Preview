@@ -179,5 +179,5 @@ private fun buildCode(
         append(token.text)
         pop()
     }
-    if (isEmpty()) append(" ")
+    if (length == 0) append(" ")
 }

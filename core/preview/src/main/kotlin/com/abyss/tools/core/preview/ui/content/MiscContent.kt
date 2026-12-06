@@ -150,7 +150,8 @@ fun FontContent(
             source.localFile()?.let { Typeface.createFromFile(it) }
         }.getOrNull()
     }
-    var sample by remember { mutableStateOf(stringResource(com.abyss.tools.core.preview.R.string.preview_font_sample_default)) }
+    val defaultSample = stringResource(com.abyss.tools.core.preview.R.string.preview_font_sample_default)
+    var sample by remember { mutableStateOf(defaultSample) }
 
     Column(
         modifier

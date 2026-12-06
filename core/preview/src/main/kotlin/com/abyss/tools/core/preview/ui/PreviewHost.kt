@@ -67,6 +67,7 @@ import com.abyss.tools.core.preview.contract.ReaderPrefs
 import com.abyss.tools.core.preview.contract.Stage
 import com.abyss.tools.core.preview.contract.ThemeMode
 import com.abyss.tools.core.preview.ui.content.DescriptorContent
+import com.abyss.tools.core.preview.ui.content.exportText
 import com.abyss.tools.core.preview.ui.content.searchHits
 import kotlinx.coroutines.launch
 

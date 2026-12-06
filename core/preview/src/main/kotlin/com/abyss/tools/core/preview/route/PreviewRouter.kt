@@ -42,7 +42,7 @@ class PreviewRouter(private val registry: ParserRegistry) {
         val magicName = signal.magic?.name
         val ext = signal.extension
         if (magicName != null && ext != null) {
-            val expected = expectedMagicFor(ext)
+            val expected = expectedMagic(ext)
             if (expected.isNotEmpty() && magicName !in expected) {
                 result.add("magic=$magicName ext=.$ext")
             }

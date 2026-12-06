@@ -319,14 +319,14 @@ object SvgParser {
         return out
     }
 
-    private data class Tuple6(val a: Float, val b: Float, val c: Float, val d: Float, val e: Float, val f: Float) {
-        operator fun component1() = a
-        operator fun component2() = b
-        operator fun component3() = c
-        operator fun component4() = d
-        operator fun component5() = e
-        operator fun component6() = f
-    }
+    private data class Tuple6(
+        val a: Float,
+        val b: Float,
+        val c: Float,
+        val d: Float,
+        val e: Float,
+        val f: Float,
+    )
 
     fun parseColor(raw: String?): Long? {
         if (raw.isNullOrBlank()) return null

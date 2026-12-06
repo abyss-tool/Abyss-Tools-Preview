@@ -31,7 +31,7 @@ class FormatSignal(
 
     fun startsWith(vararg signatures: String): Boolean =
         signatures.any { sig ->
-            val bytes = sig.decodeToString().toByteArray(Charsets.ISO_8859_1)
+            val bytes = sig.toByteArray(Charsets.ISO_8859_1)
             head.size >= bytes.size && head.copyOfRange(0, bytes.size).contentEquals(bytes)
         }
 

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import com.abyss.tools.core.preview.contract.PageMode
 import com.abyss.tools.core.preview.contract.ReaderPrefs
 import com.abyss.tools.core.preview.contract.ThemeMode
@@ -89,15 +90,15 @@ fun rememberCodeColors(): CodeColors {
 
 /** 正文字号档位：作用于 Body 字阶，不做全局缩放。 */
 fun bodyFontSize(scale: Int): androidx.compose.ui.unit.TextUnit = when (scale.coerceIn(0, 4)) {
-    0 -> androidx.compose.ui.unit.TextUnit(13f, androidx.compose.ui.unit.TextUnitType.Sp)
-    1 -> androidx.compose.ui.unit.TextUnit(15f, androidx.compose.ui.unit.TextUnitType.Sp)
-    2 -> androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp)
-    3 -> androidx.compose.ui.unit.TextUnit(18f, androidx.compose.ui.unit.TextUnitType.Sp)
-    else -> androidx.compose.ui.unit.TextUnit(21f, androidx.compose.ui.unit.TextUnitType.Sp)
+    0 -> 13.sp
+    1 -> 15.sp
+    2 -> 16.sp
+    3 -> 18.sp
+    else -> 21.sp
 }
 
 fun bodyLineHeight(scale: Int): androidx.compose.ui.unit.TextUnit = when (scale.coerceIn(0, 2)) {
-    0 -> androidx.compose.ui.unit.TextUnit(22f, androidx.compose.ui.unit.TextUnitType.Sp)
-    1 -> androidx.compose.ui.unit.TextUnit(26f, androidx.compose.ui.unit.TextUnitType.Sp)
-    else -> androidx.compose.ui.unit.TextUnit(30f, androidx.compose.ui.unit.TextUnitType.Sp)
+    0 -> 22.sp
+    1 -> 26.sp
+    else -> 30.sp
 }

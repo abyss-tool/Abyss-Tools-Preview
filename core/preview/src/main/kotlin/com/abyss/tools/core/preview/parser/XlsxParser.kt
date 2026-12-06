@@ -32,7 +32,7 @@ object XlsxParser {
     ): List<SheetData> {
         val workbookBytes = inspector.readEntry(file, "xl/workbook.xml", 1L * 1024 * 1024)
         val workbook = XmlParser.parse(workbookBytes.decodeToString())
-        val sheetNodes = descendants(workbook).filter { it.name == "sheet" }.take(MAX_SHEETS)
+        val sheetNodes = descendants(workbook).filter { it.name == "sheet" }.take(MAX_SHEETS).toList()
         if (sheetNodes.isEmpty()) throw CorruptException("xlsx 缺少 sheet 定义")
 
         val rels = runCatching {

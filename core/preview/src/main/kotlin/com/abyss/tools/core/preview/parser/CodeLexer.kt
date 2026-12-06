@@ -370,8 +370,8 @@ object CodeLexer {
                         result.add(Token(TokenType.Comment, line.substring(i)))
                         i = n
                     } else {
-                        result.add(Token(TokenType.Comment, line.substring(i, end + def.blockEnd.length)))
-                        i = end + def.blockEnd.length
+                        result.add(Token(TokenType.Comment, line.substring(i, end + def.blockEnd!!.length)))
+                        i = end + def.blockEnd!!.length
                         inBlock = false
                     }
                     continue

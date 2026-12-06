@@ -38,7 +38,7 @@ object AndroidSources {
         }
     }
 
-    fun fromFile(file: File): Source = FileSource(file)
+    fun fromFile(file: File): Source = com.abyss.tools.core.preview.contract.FileSource(file)
 }
 
 /** ContentResolver 实现：SAF / FileProvider 通用。 */

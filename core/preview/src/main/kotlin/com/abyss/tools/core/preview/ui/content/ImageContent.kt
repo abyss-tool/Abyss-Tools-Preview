@@ -35,7 +35,7 @@ fun ImageContent(
     descriptor: PreviewDescriptor.Image,
     modifier: Modifier = Modifier,
 ) {
-    val decoded by produceState<Result?>(initialValue = null, source) {
+    val decoded by produceState<ImageLoader.Result?>(initialValue = null, key1 = source) {
         value = runCatching { ImageLoader.decode(source, 1600, 1600) }.getOrNull()
     }
     var scale by remember { mutableFloatStateOf(1f) }

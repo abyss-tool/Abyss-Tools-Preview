@@ -43,21 +43,22 @@ object BuiltinParsers {
         MediaParserAdapter(),
     )
 
-    // ── 工具 ─────────────────────────────────────────────────────────────
-
-    internal fun readText(source: Source, maxBytes: Int): String {
-        val bytes = source.readAt(0, maxBytes)
-        return TextCodec.detect(bytes).text
-    }
-
-    internal fun localFile(source: Source): File =
-        source.localFile() ?: throw com.abyss.tools.core.preview.contract.UnsupportedFormatException(
-            "该格式需要可随机访问的本地副本",
-        )
-
-    internal fun isZip(magic: com.abyss.tools.core.preview.contract.MagicInfo?): Boolean =
-        magic != null && (magic.name == "ZIP" || magic.name == "ZIP_EMPTY" || magic.name == "ZIP_SPANNED")
 }
+
+// ── 工具（顶层 internal，供本包解析器复用）──────────────────────────────
+
+internal fun readText(source: Source, maxBytes: Int): String {
+    val bytes = source.readAt(0, maxBytes)
+    return TextCodec.detect(bytes).text
+}
+
+internal fun localFile(source: Source): File =
+    source.localFile() ?: throw com.abyss.tools.core.preview.contract.UnsupportedFormatException(
+        "该格式需要可随机访问的本地副本",
+    )
+
+internal fun isZip(magic: com.abyss.tools.core.preview.contract.MagicInfo?): Boolean =
+    magic != null && (magic.name == "ZIP" || magic.name == "ZIP_EMPTY" || magic.name == "ZIP_SPANNED")
 
 // ── 二进制兜底 ───────────────────────────────────────────────────────────
 

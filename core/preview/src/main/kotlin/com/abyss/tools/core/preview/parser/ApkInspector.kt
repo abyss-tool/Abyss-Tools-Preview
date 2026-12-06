@@ -218,11 +218,12 @@ object ApkInspector {
                 factory.generateCertificates(ByteArrayInputStream(bytes))
             }.getOrNull() ?: continue
             for (cert in certs) {
+                val x509 = cert as? java.security.cert.X509Certificate
                 out.add(
                     CertInfo(
-                        subject = cert.subjectX500Principal?.name ?: "unknown",
-                        serial = cert.serialNumber.toString(16),
-                        algorithm = cert.sigAlgName ?: "unknown",
+                        subject = x509?.subjectX500Principal?.name ?: cert.type,
+                        serial = x509?.serialNumber?.toString(16) ?: "-",
+                        algorithm = x509?.sigAlgName ?: cert.type,
                         sha256 = MessageDigest.getInstance("SHA-256").digest(cert.encoded).toHex(),
                     ),
                 )

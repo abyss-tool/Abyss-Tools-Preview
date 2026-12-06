@@ -137,7 +137,7 @@ fun PreviewHost(
 
             Box(Modifier.fillMaxSize()) {
                 when (state.stage) {
-                    Stage.Idle, Stage.Probing, Stage.Parsing -> LoadingPane()
+                    Stage.Idle, Stage.Probing, Stage.Parsing, Stage.Rendering -> LoadingPane()
                     Stage.Ready -> {
                         val descriptor = state.descriptor
                         if (descriptor != null) {

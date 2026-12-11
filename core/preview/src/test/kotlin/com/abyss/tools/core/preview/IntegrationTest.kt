@@ -102,6 +102,16 @@ class PreviewParserTest {
     }
 
     @Test
+    fun `tar becomes archive`() = runBlocking {
+        val tar = TarBuilder.build("a.txt" to "hello", "b/c.txt" to "world")
+        val source = ByteArraySource(tar)
+        val result = parser.parse(source, request("a.tar")) as PreviewResult.Ok
+        val archive = result.descriptor as PreviewDescriptor.Archive
+        assertEquals(2, archive.entries.size)
+        assertEquals("b/c.txt", archive.entries[1].name)
+    }
+
+    @Test
     fun `corrupt zip falls back to binary`() = runBlocking {
         val bytes = "PK\u0003\u0004garbage".toByteArray()
         val result = parser.parse(ByteArraySource(bytes), request("a.zip"))

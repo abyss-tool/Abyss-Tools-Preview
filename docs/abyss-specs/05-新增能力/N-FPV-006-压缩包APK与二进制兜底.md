@@ -17,6 +17,8 @@
 
 - `ArchiveInspector` 只列目录，不解压；条目名做路径穿越 / 绝对路径 / 层级校验。
 - 点击条目由宿主解到私有临时文件（单条目 ≤ 32MB），复用同一套解析器嵌套预览。
+- tar / tar.gz：`TarInspector` 纯流式巡检（512 字节头逐个读、数据块 skip），
+  支持 ustar / GNU 长名 / pax 跳过；防线上限与 zip 同源。
 - `7z` / `rar` 只做魔数识别 + 元信息 + 外部打开（无纯 Kotlin 实现，不引入 `.so`）。
 
 ## 2. APK
@@ -42,12 +44,14 @@ Binary 页内容：文件名 / 大小 / 魔数 / MIME 推测 / SHA-256（流式�
 
 | 编号 | 需求描述（原子、可验证） |
 |---|---|
-| FR-001 | 条目名含 `..` / 绝对路径 / 反斜杠 / 超 32 层即拒绝。 |
-| FR-002 | 解压比 > 100:1、条目 > 10000、总量 > 512MB 即拒绝。 |
-| FR-003 | 嵌套预览深度上限 3 层，总预算共享。 |
-| FR-004 | AXML 解析失败时落 `Corrupt`，不崩溃。 |
-| FR-005 | hex 只渲染一页（256 行），不整读文件。 |
-| FR-006 | SHA-256 分块计算，可取消。 |
+| FR-001 | 条目名（zip 与 tar）含 `..` / 绝对路径 / 反斜杠 / 超 32 层即拒绝。 |
+| FR-002 | tar 条目含符号链接（typeflag '2'）直接拒绝。 |
+| FR-003 | 解压比 > 100:1、条目 > 10000、总量 > 512MB 即拒绝。 |
+| FR-004 | 嵌套预览深度上限 3 层，总预算共享。 |
+| FR-005 | AXML 解析失败时落 `Corrupt`，不崩溃。 |
+| FR-006 | hex 只渲染一页（256 行），不整读文件。 |
+| FR-007 | SHA-256 分块计算，可取消。 |
+| FR-008 | tar 数据块流式跳过，绝不物化解压内容。 |
 
 ## 5. 验收判据
 
@@ -56,5 +60,6 @@ Binary 页内容：文件名 / 大小 / 魔数 / MIME 推测 / SHA-256（流式�
 | AC-001 | 路径穿越 / 绝对路径 / 深层条目被拒 | `ArchiveLimitsTest` |
 | AC-002 | zip bomb 解压比触发拒绝 | `ArchiveLimitsTest#bomb ratio trips` |
 | AC-003 | 条目数超限触发拒绝 | `ArchiveLimitsTest#entry count limit trips` |
-| AC-004 | SHA-256 与标准向量一致 | `HashAndDumpTest#sha256 known vector` |
-| AC-005 | hex 行 16 字节、偏移递增 | `HashAndDumpTest#hex rows are 16 bytes per line` |
+| AC-004 | tar / tar.gz 条目、目录标记、符号链接拒绝 | `TarInspectorTest` |
+| AC-005 | SHA-256 与标准向量一致 | `HashAndDumpTest#sha256 known vector` |
+| AC-006 | hex 行 16 字节、偏移递增 | `HashAndDumpTest#hex rows are 16 bytes per line` |

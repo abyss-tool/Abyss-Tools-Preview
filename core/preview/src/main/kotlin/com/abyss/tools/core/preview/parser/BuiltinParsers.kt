@@ -563,15 +563,50 @@ class ArchiveParserAdapter : FormatParser {
     }
 
     override suspend fun parse(source: Source, request: PreviewRequest): PreviewResult {
-        val file = localFile(source)
-        val inspector = ArchiveInspector(
-            ArchiveLimits(
-                maxEntries = request.options.maxEntries,
-                maxRatio = request.options.maxUncompressedRatio,
-            ),
+        val limits = ArchiveLimits(
+            maxEntries = request.options.maxEntries,
+            maxRatio = request.options.maxUncompressedRatio,
         )
+
+        // tar / tar.gz：纯流式解析，不需要 ZipFile 的本地副本
+        val head = source.readAt(0, 512)
+        val isGzip = head.size >= 2 && (head[0].toInt() and 0xFF) == 0x1F &&
+            (head[1].toInt() and 0xFF) == 0x8B
+        if (TarInspector.isTarHeader(head)) {
+            return tarListing(source.open(), limits)
+        }
+        if (isGzip) {
+            // .tgz / .tar.gz 优先按 tar 解；裸 gzip 解不出 tar 则降级 Binary
+            val gzip = runCatching { java.util.zip.GZIPInputStream(source.open()) }.getOrNull()
+                ?: return PreviewResult.Ok(PreviewDescriptor.Archive(emptyList(), false))
+            val probe = ByteArray(512)
+            var read = 0
+            while (read < probe.size) {
+                val n = runCatching { gzip.read(probe, read, probe.size - read) }.getOrDefault(-1)
+                if (n < 0) break
+                read += n
+            }
+            val innerHead = probe.copyOf(read)
+            if (TarInspector.isTarHeader(innerHead)) {
+                return tarListing(
+                    java.io.SequenceInputStream(java.io.ByteArrayInputStream(innerHead), gzip),
+                    limits,
+                )
+            }
+            return PreviewResult.Ok(PreviewDescriptor.Archive(emptyList(), false))
+        }
+
+        val file = localFile(source)
+        val inspector = ArchiveInspector(limits)
         val info = inspector.inspect(file)
         return PreviewResult.Ok(PreviewDescriptor.Archive(info.entries, info.truncated))
+    }
+
+    private fun tarListing(stream: java.io.InputStream, limits: ArchiveLimits): PreviewResult {
+        return stream.use { input ->
+            val result = TarInspector(limits).inspect(input)
+            PreviewResult.Ok(PreviewDescriptor.Archive(result.entries, result.truncated))
+        }
     }
 }
 

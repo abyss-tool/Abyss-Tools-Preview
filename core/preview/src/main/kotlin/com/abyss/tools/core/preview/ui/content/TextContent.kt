@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -59,7 +60,9 @@ fun TextContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (hit) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f) else MaterialTheme.colorScheme.surface)
-                    .padding(horizontal = 16.dp, vertical = 2.dp),
+                    .padding(horizontal = 16.dp, vertical = 2.dp)
+                    // TalkBack：一行代码合并为单条语义，避免逐 token 朗读
+                    .semantics(mergeDescendants = true) { },
             ) {
                 if (prefs.codeLineNumbers) {
                     Text(
@@ -119,7 +122,8 @@ fun CodeContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (hit) MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f) else colors.background)
-                    .padding(horizontal = 12.dp, vertical = 1.dp),
+                    .padding(horizontal = 12.dp, vertical = 1.dp)
+                    .semantics(mergeDescendants = true) { },
             ) {
                 if (prefs.codeLineNumbers) {
                     Text(

@@ -129,3 +129,45 @@ class TarInspectorTest {
         assertEquals(false, TarInspector.isTarHeader(ByteArray(512)))
     }
 }
+
+class TarEdgeCaseTest {
+
+    private fun inspect(bytes: ByteArray, limits: ArchiveLimits = ArchiveLimits()) =
+        TarInspector(limits).inspect(java.io.ByteArrayInputStream(bytes))
+
+    @Test
+    fun `pax extended headers are skipped`() {
+        val out = java.io.ByteArrayOutputStream()
+        // pax 'x' 扩展头：size 覆盖其内容，typeflag 'x'
+        val paxContent = "30 mtime=1700000000.000000000\n".toByteArray()
+        out.write(TarBuilder.header("PaxHeaders/a.txt", paxContent.size.toLong(), typeFlag = 'x'.code.toByte()))
+        out.write(TarBuilder.pad(paxContent))
+        out.write(TarBuilder.header("a.txt", 5L))
+        out.write(TarBuilder.pad("hello".toByteArray()))
+        out.write(ByteArray(1024))
+        val result = inspect(out.toByteArray())
+        assertEquals(1, result.entries.size)
+        assertEquals("a.txt", result.entries[0].name)
+    }
+
+    @Test
+    fun `gnu long names are resolved`() {
+        val out = java.io.ByteArrayOutputStream()
+        val longName = "x".repeat(200)
+        out.write(TarBuilder.header("././@LongLink", longName.length.toLong(), typeFlag = 'L'.code.toByte()))
+        out.write(TarBuilder.pad(longName.toByteArray()))
+        out.write(TarBuilder.header("placeholder", 5L))
+        out.write(TarBuilder.pad("hello".toByteArray()))
+        out.write(ByteArray(1024))
+        val result = inspect(out.toByteArray())
+        assertEquals(1, result.entries.size)
+        assertEquals(longName, result.entries[0].name)
+    }
+
+    @Test
+    fun `total bytes accumulate across entries`() {
+        val tar = TarBuilder.build("a" to "12345", "b" to "1234567890")
+        val result = inspect(tar)
+        assertEquals(15L, result.totalBytes)
+    }
+}

@@ -102,7 +102,7 @@ class EpubInspectorTest {
     @Test
     fun `rtf routes to text descriptor`() = runBlocking {
         val source = com.abyss.tools.core.preview.contract.ByteArraySource(
-            """{\rtf1\ansi Hello \par world}""".toByteArray(),
+            """{\rtf1\ansi Hello\par world}""".toByteArray(),
         )
         val parser = com.abyss.tools.core.preview.parser.PreviewParser()
         val result = parser.parse(

@@ -55,7 +55,7 @@ object EpubInspector {
         if (spine.isEmpty() || manifest.isEmpty()) throw CorruptException("EPUB 缺少 manifest / spine")
 
         // toc.ncx（EPUB2）或 nav（EPUB3）：取章节名
-        val labels = readLabels(file, inspector, opf, manifest)
+        val labels = readLabels(file, inspector, opfPath, opf, manifest)
 
         val chapters = spine.mapNotNull { idref ->
             val href = manifest[idref] ?: return@mapNotNull null
@@ -65,9 +65,16 @@ object EpubInspector {
         return Book(title, author, chapters)
     }
 
+    /** manifest 里的 href 相对 OPF 所在目录；读取 zip 条目时补全前缀。 */
+    private fun resolveHref(opfPath: String, href: String): String {
+        val base = opfPath.substringBeforeLast('/', "")
+        return if (base.isEmpty()) href else "$base/$href"
+    }
+
     private fun readLabels(
         file: File,
         inspector: ArchiveInspector,
+        opfPath: String,
         opf: TreeNode,
         manifest: Map<String, String>,
     ): Map<String, String> {
@@ -84,7 +91,7 @@ object EpubInspector {
             }
             ?.attributes?.get("href")
         val href = navHref ?: ncxHref ?: return out
-        val bytes = runCatching { inspector.readEntry(file, href, 2L * 1024 * 1024) }.getOrNull()
+        val bytes = runCatching { inspector.readEntry(file, resolveHref(opfPath, href), 2L * 1024 * 1024) }.getOrNull()
             ?: return out
         val root = runCatching { XmlParser.parse(bytes.decodeToString()) }.getOrNull() ?: return out
         for (point in descendants(root)) {

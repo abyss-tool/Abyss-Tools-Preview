@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ARC-011 / FEAT-040（v0.10.2）：深渊工具无障碍服务配置。
-     最小能力集：只监听窗口状态切换（前台包名感知）+ 手势代点；
-     isAccessibilityTool=false 如实声明（本服务不是无障碍工具）；
-     不申请 canRetrieveWindowContent / flagRequestTouchExplorationMode。 -->
+<!-- ARC-011 / FEAT-040（v0.10.2）→ N-ACC-001（v0.12）：深渊工具无障碍服务配置。
+     兼容期只读残留：只监听窗口状态切换（前台包名快照，不驱动任何执行体）；
+     手势代点（canPerformGestures / dispatchGesture）已按 Play 无障碍政策红线
+     整段移除；isAccessibilityTool=false 如实声明（本服务不是无障碍工具）；
+     不申请 canRetrieveWindowContent / flagRequestTouchExplorationMode；
+     前台感知的活跃通道已迁移 UsageStatsForegroundSensor（使用情况访问权限）。 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged"
     android:accessibilityFeedbackType="feedbackGeneric"
     android:accessibilityFlags="flagDefault"
-    android:canPerformGestures="true"
     android:description="@string/accessibility_service_description"
     android:isAccessibilityTool="false"
     android:notificationTimeout="100"

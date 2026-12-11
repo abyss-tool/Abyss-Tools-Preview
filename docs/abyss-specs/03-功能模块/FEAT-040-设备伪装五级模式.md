@@ -21,7 +21,7 @@
 把「设备伪装 low / medium / high / max / ultra」落成**绑定能力集合**的五级模式：每级有明确门槛、明确动作、明确的「诚实边界」；UI **如实标注**「已生效 / 仅生成档案 / 不可用」，绝不把「导出了档案」显示成「已生效」。
 
 **范围内**：`core:common` 新增 `DisguiseMode` 枚举 + `DisguiseModes.effect()` 纯函数（纯 JVM 可单测）；`feature:disguise` 的 `DisguiseSettings.disguiseMode` 偏好（UI 缓存）；`DisguiseModeCard` 组件接入 `ModelSpoofScreen`；`CapabilityGuardBanner` 泛化（旧 `ShizukuGuardBanner` 保留签名做包装）。**v0.10.7 修订**：模式卡与泛化守卫横幅扩展接入四件套全部页面（电量 / 机型 / 信号 / 定位）。
-**范围外**：Hook 层消费方（`N-SBX-001`）、设备策略动作本体（`N-DO-001`）、无障碍代点的具体业务流程。
+**范围外**：Hook 层消费方（`N-SBX-001`）、设备策略动作本体（`N-DO-001`）、无障碍代点的具体业务流程（v0.12 `N-ACC-001` 起代点已下线，medium 模式前台感知迁移 UsageStats）。
 
 ---
 

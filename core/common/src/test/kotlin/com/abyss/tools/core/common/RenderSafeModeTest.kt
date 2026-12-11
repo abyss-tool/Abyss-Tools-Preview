@@ -182,6 +182,74 @@ class RenderSafeModeTest {
         assertEquals(RenderSafeMode.GlassMode.FROSTED, RenderSafeMode.currentDecision(file).glassMode)
     }
 
+    // ── v3 新语义（N-UI-005）：exit-info 感知三态计数 ──────────────────
+
+    @Test
+    fun `exit-info 证实崩溃 —— 连崩加一，三连触发`() {
+        // 与 v2 慢性循环同形态，但计数依据来自系统 ApplicationExitInfo；
+        // true 三态绕过 lastCleanExit 启发式：首启即计 1，第三次即触发。
+        assertFalse(RenderSafeMode.onColdStart(file, t0, previousExitAbnormal = true).engage)
+        RenderSafeMode.markStable(file, t0 + 45_000)
+        assertFalse(
+            RenderSafeMode.onColdStart(file, t0 + 8 * 60_000, previousExitAbnormal = true).engage,
+        )
+        RenderSafeMode.markStable(file, t0 + 8 * 60_000 + 45_000)
+        val d = RenderSafeMode.onColdStart(file, t0 + 16 * 60_000, previousExitAbnormal = true)
+        assertTrue(d.engage)
+        assertEquals(3, RenderSafeMode.readState(file).crashStreak)
+    }
+
+    @Test
+    fun `exit-info 证实非崩溃 —— 滑卡与LRU回收连崩归零`() {
+        RenderSafeMode.onColdStart(file, t0, previousExitAbnormal = true)
+        RenderSafeMode.onColdStart(file, t0 + 60_000, previousExitAbnormal = true) // streak = 2
+        // 国产 ROM 滑卡清理 / LRU 回收：系统证实非崩溃 → 归零，不再误触发
+        val d = RenderSafeMode.onColdStart(file, t0 + 120_000, previousExitAbnormal = false)
+        assertFalse(d.engage)
+        assertEquals(0, RenderSafeMode.readState(file).crashStreak)
+        assertEquals(RenderSafeMode.GlassMode.FULL, d.glassMode)
+    }
+
+    @Test
+    fun `exit-info 证实非崩溃 —— 释放粘滞engaged`() {
+        // 误触发后的粘滞 FROSTED：一次系统证实的非崩溃死亡即解除
+        RenderSafeMode.onColdStart(file, t0)
+        RenderSafeMode.onColdStart(file, t0 + 5_000)
+        assertTrue(RenderSafeMode.onColdStart(file, t0 + 10_000).engage) // 误触发（v2 启发式）
+        val d = RenderSafeMode.onColdStart(file, t0 + 60_000, previousExitAbnormal = false)
+        assertFalse(d.engage)
+        assertEquals(RenderSafeMode.GlassMode.FULL, d.glassMode)
+    }
+
+    @Test
+    fun `exit-info 证实崩溃 —— 粘滞engaged保持`() {
+        RenderSafeMode.onColdStart(file, t0)
+        RenderSafeMode.onColdStart(file, t0 + 5_000)
+        assertTrue(RenderSafeMode.onColdStart(file, t0 + 10_000).engage)
+        // 系统证实上一进程真是崩的 → 降级延续（真防护语义不变）
+        val d = RenderSafeMode.onColdStart(file, t0 + 60_000, previousExitAbnormal = true)
+        assertTrue(d.engage)
+    }
+
+    @Test
+    fun `exit-info 查不到 —— 维持v2启发式`() {
+        // null（API < 30 / 查询失败）：lastCleanExit 启发式逐字保留 ——
+        // 首启全零态默认已干净退出（streak=0），其后每次未标记退出 +1。
+        RenderSafeMode.onColdStart(file, t0, previousExitAbnormal = null)
+        RenderSafeMode.onColdStart(file, t0 + 60_000, previousExitAbnormal = null) // streak = 1
+        val d = RenderSafeMode.onColdStart(file, t0 + 120_000, previousExitAbnormal = null)
+        assertFalse(d.engage) // streak = 2，差一次到 3
+        assertEquals(2, RenderSafeMode.readState(file).crashStreak)
+    }
+
+    @Test
+    fun `exit-info 交替真假 —— 崩一次被回收一次不累积误伤`() {
+        // 真崩溃一次 → NO_LENS；之后被系统正常回收 → streak 归零回 FULL
+        RenderSafeMode.onColdStart(file, t0, previousExitAbnormal = true)
+        val afterCrash = RenderSafeMode.onColdStart(file, t0 + 60_000, previousExitAbnormal = false)
+        assertEquals(RenderSafeMode.GlassMode.FULL, afterCrash.glassMode)
+    }
+
     // ── fail-open：绝不成为新的崩溃源 ─────────────────────────────────
 
     @Test

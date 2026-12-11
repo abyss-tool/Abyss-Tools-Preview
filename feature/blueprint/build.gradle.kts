@@ -8,14 +8,13 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 //     用 runTest 虚拟时钟覆盖，catalog 已有条目，不新增第三方坐标）。
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
 android {
     namespace = "com.abyss.tools.feature.blueprint"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

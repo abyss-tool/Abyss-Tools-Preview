@@ -14,12 +14,21 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,9 +41,12 @@ import com.abyss.tools.core.common.ToolCatalog
 import com.abyss.tools.core.common.ToolGuide
 import com.abyss.tools.core.common.ToolStatus
 import com.abyss.tools.core.designsystem.component.AbyssIcons
+import com.abyss.tools.core.designsystem.component.AbyssStep
+import com.abyss.tools.core.designsystem.component.AbyssStepChain
 import com.abyss.tools.core.plugin.PluginBroker
 import com.abyss.tools.core.designsystem.component.CapabilityGuardCard
 import com.abyss.tools.core.designsystem.component.ChipTone
+import com.abyss.tools.core.designsystem.component.EmptyState
 import com.abyss.tools.core.designsystem.component.GatedToolCard
 import com.abyss.tools.core.designsystem.component.SectionHeader
 import com.abyss.tools.core.designsystem.component.StatusChip
@@ -56,6 +68,11 @@ import com.abyss.tools.core.designsystem.component.tone
  * FEAT-039（v0.10.2）：全量工具行换 [GatedToolCard] —— 锁定行显示
  * 「需 Shizuku」短文案，点击统一交给 onOpenTool（AbyssRoot 裁决进
  * 门禁说明页还是真实页）；三处消费同一份 [PrivilegeSnapshot]。
+ *
+ * N-SRCH-001（v0.11.x）：页头新增工具搜索 —— 关键词过滤目录（id /
+ * 标题 / 插件 id / 分类），非空即从分类视图切换为扁平结果视图，
+ * 结果行复用 [GatedToolCard]（门禁语义与分类视图同源）；清空即回
+ * 分类视图。查询态 rememberSaveable —— 切 tab 不丢关键词。
  */
 @Composable
 fun NavHubScreen(
@@ -63,10 +80,16 @@ fun NavHubScreen(
     onOpenTool: (String) -> Unit,
     snapshot: PrivilegeSnapshot? = null,
 ) {
+    // 搜索关键词（N-SRCH-001）：rememberSaveable 跨切 tab 存活 ——
+    // 用户切到仪表盘再回来，过滤态与结果不丢。
+    var query by rememberSaveable { mutableStateOf("") }
+    val keyword = query.trim()
+    val searching = keyword.isNotEmpty()
+    val results = remember(keyword) { ToolCatalog.search(keyword) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         // ── 页头 ─────────────────────────────────────────────────────
         Column(Modifier.statusBarsPadding().padding(horizontal = 20.dp)) {
@@ -75,6 +98,13 @@ fun NavHubScreen(
                 text = "功能",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.size(8.dp))
+            ToolSearchField(
+                query = query,
+                onQueryChange = { query = it },
             )
             Spacer(Modifier.size(8.dp))
         }
@@ -88,37 +118,116 @@ fun NavHubScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            ToolCatalog.categories.forEachIndexed { catIndex, category ->
-                // 错峰入场（v0.7.6）：屏内序号 = 分类偏移 + 分类内序号 ——
-                // 前 ENTRANCE_MAX_STAGGER_STEPS 张依次延迟形成波浪，更深的
-                // 卡片立即入场（滚动复用不让人等）。分类内工具数 < 10。
-                item(key = "header-${category.id}") {
+            if (searching) {
+                // ── 搜索视图：扁平结果（不分类，保持目录注册序）────────
+                item(key = "search-header") {
                     SectionHeader(
-                        title = category.title,
-                        modifier = Modifier.entranceStagger(catIndex * ENTRIES_PER_CATEGORY),
+                        title = "搜索结果",
+                        trailing = {
+                            StatusChip(
+                                text = "${results.size} 个",
+                                tone = ChipTone.NEUTRAL,
+                            )
+                        },
                     )
                 }
-                val tools = ToolCatalog.toolsOf(category)
-                items(
-                    count = tools.size,
-                    key = { index -> "tool-${tools[index].id}" },
-                ) { index ->
-                    val tool = tools[index]
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .entranceStagger(catIndex * ENTRIES_PER_CATEGORY + index + 1),
-                    ) {
-                        GatedToolCard(
-                            tool = tool,
-                            snapshot = snapshot,
-                            onOpen = { onOpenTool(tool.id) },
+                if (results.isEmpty()) {
+                    item(key = "search-empty") {
+                        EmptyState(
+                            title = "没有匹配的工具",
+                            message = "换个关键词试试",
                         )
+                    }
+                } else {
+                    items(
+                        count = results.size,
+                        key = { index -> "search-${results[index].id}" },
+                    ) { index ->
+                        val tool = results[index]
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .entranceStagger(index + 1),
+                        ) {
+                            GatedToolCard(
+                                tool = tool,
+                                snapshot = snapshot,
+                                onOpen = { onOpenTool(tool.id) },
+                            )
+                        }
+                    }
+                }
+            } else {
+                ToolCatalog.categories.forEachIndexed { catIndex, category ->
+                    // 错峰入场（v0.7.6）：屏内序号 = 分类偏移 + 分类内序号 ——
+                    // 前 ENTRANCE_MAX_STAGGER_STEPS 张依次延迟形成波浪，更深的
+                    // 卡片立即入场（滚动复用不让人等）。分类内工具数 < 10。
+                    item(key = "header-${category.id}") {
+                        SectionHeader(
+                            title = category.title,
+                            modifier = Modifier.entranceStagger(catIndex * ENTRIES_PER_CATEGORY),
+                        )
+                    }
+                    val tools = ToolCatalog.toolsOf(category)
+                    items(
+                        count = tools.size,
+                        key = { index -> "tool-${tools[index].id}" },
+                    ) { index ->
+                        val tool = tools[index]
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .entranceStagger(catIndex * ENTRIES_PER_CATEGORY + index + 1),
+                        ) {
+                            GatedToolCard(
+                                tool = tool,
+                                snapshot = snapshot,
+                                onOpen = { onOpenTool(tool.id) },
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+/**
+ * 工具搜索输入框（N-SRCH-001）：M3 OutlinedTextField + 搜索 / 清空
+ * 图标；单行、无 label（占位符即语义），颜色全部由字段按焦点态供给
+ * （ui_contrast_lint 托管容器）。不用 M3 SearchBar —— 后者是「展开式
+ * 搜索视图」形态（appmgr 应用搜索需要建议区），目录搜索是「就地
+ * 过滤」，输入框常驻页头更直接。
+ */
+@Composable
+private fun ToolSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        modifier = Modifier.fillMaxWidth(),
+        singleLine = true,
+        shape = MaterialTheme.shapes.large,
+        placeholder = { Text("搜索工具") },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Rounded.Search,
+                contentDescription = null,
+            )
+        },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "清空搜索",
+                    )
+                }
+            }
+        },
+    )
 }
 
 /**
@@ -150,7 +259,6 @@ fun ToolScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         DetailHeader(title = tool?.title ?: "工具", onBack = onBack)
         LazyColumn(
@@ -188,6 +296,8 @@ fun ToolScreen(
                             text = tool.title,
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
+                            // N-UI-002 FR-003：工具卡标题显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.size(8.dp))
                         StatusChip(text = tool.status.label, tone = tool.status.tone())
@@ -225,8 +335,10 @@ fun ToolScreen(
                 // 受限模式进入：任一**不依赖 Shizuku** 的模式门槛已满足 → 显式进入
                 // 真实页（页面内守卫继续兜底）。v0.11.17 与 AbyssRoot 的
                 // anyModeUsable 同一口径，避免「横幅可点、进去全是停用」。
+                // N-ACC-001：已降级模式（deprecated）不计入可用性裁决。
                 if (onEnterUngated != null && tool.access.modes
                         .filterNot { Capability.SHIZUKU_SHELL in it.required }
+                        .filterNot { it.deprecated }
                         .any { snapshot.allows(it.required) }
                 ) {
                     item {
@@ -252,15 +364,17 @@ fun ToolScreen(
                                 (tool.pluginId == PluginBroker.LINUX_BASE_PLUGIN_ID || tool.pluginId in PluginBroker.LINUX_DEPENDENT_PLUGIN_IDS),
                             installed = tool.pluginId != null && installedPluginIds?.contains(tool.pluginId) == true,
                             onEnterPlugin = onEnterPlugin,
+                            // U2 收口②（M3E 改版 §6.4）：依赖链三步的真实状态源
+                            snapshot = snapshot,
+                            onOpenCapability = onOpenCapability,
                         )
                     }
                 }
                 ToolStatus.BUILT_IN -> {
                     item { BuiltInFeatureCard() }
                 }
-                ToolStatus.FRAMEWORK -> {
-                    item { FrameworkPlaceholderCard() }
-                }
+                // SHL-009 P0：FRAMEWORK 占位分支已删除 —— 目录内早已清零
+                // （FEAT-041），占位语义统一由能力门禁表达，不留不可达死分支。
                 ToolStatus.READY -> {
                     item { ReadyPlaceholderCard() }
                 }
@@ -288,6 +402,8 @@ internal fun DetailHeader(title: String, onBack: () -> Unit) {
             text = title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -299,7 +415,63 @@ private fun PluginCarrierCard(
     baseMissing: Boolean = false,
     installed: Boolean = false,
     onEnterPlugin: (() -> Unit)? = null,
+    snapshot: PrivilegeSnapshot? = null,
+    onOpenCapability: (Capability) -> Unit = {},
 ) {
+    // U2 收口②（M3E 改版 §6.4）：依赖链可视化。方案原型的四步中「等资产」
+    // 就绪态属底座插件运行时（HandshakeGuide 在插件仓），本仓不可见 ——
+    // 按「不静默编造状态」纪律收敛为本仓有真实数据的三步：
+    //   ① Linux 底座（installedPluginIds 推导）→ ② Shizuku 授权
+    //   （PrivilegeSnapshot 推导）→ ③ 承载插件（installedPluginIds 推导）。
+    // 每步的 fix action 均接既有真实链路（安装引导 / 能力授权 / 插件详情）。
+    val isBase = pluginId == PluginBroker.LINUX_BASE_PLUGIN_ID
+    val baseDone = !baseMissing
+    val shizukuReady = snapshot?.allows(setOf(Capability.SHIZUKU_SHELL)) == true
+    val steps = buildList {
+        add(
+            AbyssStep(
+                label = "Linux 底座",
+                done = baseDone,
+                reason = if (baseDone) null else "需先安装 Linux 运行环境",
+            ),
+        )
+        add(
+            AbyssStep(
+                label = "Shizuku 授权",
+                done = shizukuReady,
+                enabled = baseDone,
+                reason = when {
+                    shizukuReady -> null
+                    !baseDone -> "先装底座再授权"
+                    snapshot == null -> "授权态未知（快照未就绪）"
+                    else -> "底座需要单独授权一次"
+                },
+            ),
+        )
+        if (!isBase) {
+            add(
+                AbyssStep(
+                    label = "承载插件",
+                    done = installed,
+                    enabled = baseDone,
+                    reason = when {
+                        installed -> null
+                        !baseDone -> "先装底座"
+                        else -> "承载插件未安装"
+                    },
+                ),
+            )
+        }
+    }
+    // 当前步（首个未完成）的 fix action —— 与步进链点击同一接线
+    val currentStep = steps.indexOfFirst { !it.done }.let { if (it < 0) null else it }
+    fun stepAction(index: Int) {
+        when (index) {
+            0 -> onOpenPlugin(PluginBroker.LINUX_BASE_PLUGIN_ID)
+            1 -> onOpenCapability(Capability.SHIZUKU_SHELL)
+            else -> onOpenPlugin(if (pluginId.isBlank()) PluginBroker.LINUX_BASE_PLUGIN_ID else pluginId)
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -321,6 +493,23 @@ private fun PluginCarrierCard(
             color = if (baseMissing) ChipTone.WARN.content else MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(10.dp))
+        AbyssStepChain(
+            steps = steps,
+            onStepClick = ::stepAction,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // 诚实状态行（§6.4）：当前步的人话原因 —— 未就绪不流排，写明为什么
+        currentStep?.let { idx ->
+            steps[idx].reason?.let { reason ->
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    text = "第${idx + 1}步未就绪：$reason",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Spacer(Modifier.size(10.dp))
         if (installed && onEnterPlugin != null) {
             Button(onClick = onEnterPlugin, modifier = Modifier.fillMaxWidth()) {
                 Text("进入插件页面")
@@ -331,6 +520,17 @@ private fun PluginCarrierCard(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("查看插件详情")
+            }
+        } else if (currentStep != null) {
+            // 当前步主行动（§6.4 引导卡：「一步一键」）：与步进链同一动作
+            Button(onClick = { stepAction(currentStep) }, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    when (currentStep) {
+                        0 -> "安装 Linux 运行环境"
+                        1 -> "去授权 Shizuku"
+                        else -> "安装承载插件"
+                    },
+                )
             }
         } else {
             Button(onClick = { onOpenPlugin(if (baseMissing) PluginBroker.LINUX_BASE_PLUGIN_ID else pluginId) }) {
@@ -364,23 +564,8 @@ private fun BuiltInFeatureCard() {
             text = "主壳内置 · 无需安装插件",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
-        )
-    }
-}
-
-@Composable
-private fun FrameworkPlaceholderCard() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-            .padding(16.dp),
-    ) {
-        Text(
-            text = "路线图中 · 框架占位",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -398,6 +583,8 @@ private fun ReadyPlaceholderCard() {
             text = "壳内可用",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }

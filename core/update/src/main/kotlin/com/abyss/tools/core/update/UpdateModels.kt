@@ -18,6 +18,9 @@ data class DownloadInfo(
     val url: String,
     val sizeBytes: Long = 0,
     val sha256: String? = null,
+    // N-UPD-004 v3（v0.12.20）· 实验下线裁决：chunkSize / chunkSha256s 分片
+    // 声明字段随条件式分片实验移除 —— 通道清单如仍携带该字段，
+    // ignoreUnknownKeys 前向兼容直接忽略（客户端一律单连接下载）。
 )
 
 @Serializable
@@ -39,6 +42,8 @@ data class PatchInfo(
      */
     val baseSha256: String? = null,
     val targetSha256: String? = null,
+    // N-UPD-004 v3（v0.12.20）· 实验下线裁决：compression 差分工艺信息性
+    // 字段随实验链移除（通道仍可携带，ignoreUnknownKeys 前向兼容忽略）。
 )
 
 @Serializable
@@ -64,6 +69,10 @@ data class PatchesManifest(
     val generatedAt: String? = null,
     val latestTag: String? = null,
     val patches: List<PatchInfo> = emptyList(),
+    // N-UPD-004 v3（v0.12.20）· 实验下线裁决：aggregates 聚合直达窗口随
+    // delta 实验链移除 —— 发布侧写入 patches[] 的聚合腿与普通腿同构，
+    // BFS 按最短路天然消费（单跳聚合腿即最短路径），无需专用字段；
+    // 通道清单如仍携带 aggregates，ignoreUnknownKeys 前向兼容忽略。
 )
 
 object UpdateParsers {

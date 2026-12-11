@@ -76,6 +76,8 @@ internal fun SpoofHeader(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         // 审查修正 0.7：页头徽章此前是纯圆点（文字只进 contentDescription）——
@@ -174,6 +176,8 @@ internal fun DisguiseModeCard(
                 text = "伪装模式",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             LabeledStatusChip(text = "当前生效：${highest.label}", tone = ChipTone.OK)
@@ -348,6 +352,8 @@ internal fun SelectableChip(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
+            // N-UI-002 FR-003：自绘按钮文字显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
         )
     }
@@ -367,6 +373,8 @@ internal fun KeyValueCard(title: String, rows: List<Pair<String, String>>) {
             text = title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：卡标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(6.dp))
         rows.forEach { (k, v) -> InfoRow(label = k, value = v) }

@@ -171,6 +171,8 @@ fun IslandScreen(onBack: () -> Unit) {
                             text = "悬浮球",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
+                            // N-UI-002 FR-003：标题显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Spacer(Modifier.size(2.dp))
                         Text(
@@ -207,6 +209,8 @@ fun IslandScreen(onBack: () -> Unit) {
                     Text(
                         text = "球大小",
                         style = MaterialTheme.typography.bodyMedium,
+                        // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
@@ -235,6 +239,8 @@ fun IslandScreen(onBack: () -> Unit) {
                     Text(
                         text = "透明度",
                         style = MaterialTheme.typography.bodyMedium,
+                        // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
                     Text(
@@ -393,6 +399,8 @@ private fun IslandHeader(onBack: () -> Unit) {
             text = "灵动岛 · 悬浮球",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -431,6 +439,8 @@ private fun IslandCardTitle(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
+        // N-UI-002 FR-003：区块标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
     )
 }

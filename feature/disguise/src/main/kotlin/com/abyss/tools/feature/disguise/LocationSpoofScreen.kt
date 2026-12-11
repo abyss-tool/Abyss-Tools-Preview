@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.abyss.tools.core.common.Capability
 import com.abyss.tools.core.common.PrivilegeSnapshot
+import com.abyss.tools.core.designsystem.component.AbyssLoadingIndicator
 import com.abyss.tools.core.designsystem.component.SectionHeader
 import com.abyss.tools.core.shell.MockLocationCommands
 import com.abyss.tools.core.shell.ShellGateway
@@ -211,7 +212,6 @@ fun LocationSpoofScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         SpoofHeader(title = "定位伪装", onBack = onBack)
         LazyColumn(
@@ -305,7 +305,12 @@ fun LocationSpoofScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.size(10.dp))
-                    Text(text = "常用城市（${cityPresets.size} 个）", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        text = "常用城市（${cityPresets.size} 个）",
+                        style = MaterialTheme.typography.labelLarge,
+                        // N-UI-002 FR-003：分区标签显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     Spacer(Modifier.size(6.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(cityPresets.size) { index ->
@@ -420,6 +425,8 @@ fun LocationSpoofScreen(
                                         text = spot.name,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,
+                                        // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         text = String.format(Locale.US, "%.6f, %.6f", spot.lat, spot.lng),
@@ -503,6 +510,8 @@ fun LocationSpoofScreen(
                             Text(
                                 text = "微漂移幅度（随机游走半径）：",
                                 style = MaterialTheme.typography.bodySmall,
+                                // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.size(6.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -583,10 +592,17 @@ fun LocationSpoofScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         if (busy) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            // U2（M3E 改版 §5）：读回断言短等待 → shape-morphing
+                            // LoadingIndicator（reduced motion 自动降级静态确定态）
+                            AbyssLoadingIndicator(modifier = Modifier.size(16.dp))
                             Spacer(Modifier.size(8.dp))
                         }
-                        Text(if (spoofing) "② 更新坐标与模式（引擎运行中）" else "② 开始伪装")
+                        Text(
+                            if (spoofing) "② 更新坐标与模式（引擎运行中）" else "② 开始伪装",
+                            // U1（M3E 改版 §4.2 主操作按钮行）：主 CTA 文字换
+                            // emphasized 档（labelLarge 官方 emphasized 派生）。
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
                     }
                     Spacer(Modifier.size(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

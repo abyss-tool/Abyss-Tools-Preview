@@ -7,7 +7,12 @@ package com.abyss.tools.core.common
  * 不存 ordinal / 类名。真实图标态由 activity-alias 组件启停承载（Android
  * 侧 [LauncherIconGateway] 实现），偏好仅作 UI 显示缓存。
  *
- * 档位顺序 = 设置页展示顺序：角色款（少女 / 少年）在前，深渊之眼三款在后。
+ * N-ICON-002（2026-12-10）档位精简：**五个条目全部保留**（gateway 互斥启停
+ * 的单一事实源 —— apply/hide/reconcile 仍需遍历全部 alias；manifest 别名
+ * 同样全保留为升级安全网：曾显式切换旧档的用户升级后桌面图标不消失），
+ * 但 UI 只展示 [selectable] 档（唯一 = GIRL「少女」）。少年 / 碧眼 / 绯眼 /
+ * 隐眼四档为 legacy：`from()` 对其存储值 fail-closed 回退 [DEFAULT]，启动
+ * 自愈线程会把组件态停在这四档的用户迁回默认档。
  */
 enum class LauncherIcon(
     val storageValue: String,
@@ -15,12 +20,14 @@ enum class LauncherIcon(
     val aliasComponent: String,
     /** UI 文案。 */
     val label: String,
+    /** N-ICON-002：UI 可选档（唯一 = 少女）；false = legacy 档（仅组件互斥收敛用）。 */
+    val selectable: Boolean = true,
 ) {
-    GIRL("girl", "LauncherGirl", "少女"),
-    BOY("boy", "LauncherBoy", "少年"),
-    CYAN("cyan", "LauncherCyan", "碧眼"),
-    RED("red", "LauncherRed", "绯眼"),
-    BLUE("blue", "LauncherBlue", "隐眼"),
+    GIRL("girl", "LauncherGirl", "少女", selectable = true),
+    BOY("boy", "LauncherBoy", "少年", selectable = false),
+    CYAN("cyan", "LauncherCyan", "碧眼", selectable = false),
+    RED("red", "LauncherRed", "绯眼", selectable = false),
+    BLUE("blue", "LauncherBlue", "隐眼", selectable = false),
     ;
 
     companion object {
@@ -31,13 +38,13 @@ enum class LauncherIcon(
         /**
          * fail-closed 解析：null / 空串 / 未知值一律回退 [DEFAULT]，不抛、
          * 不写回覆盖用户原值（下次读仍回退）。
+         *
+         * N-ICON-002：legacy 四档存储值（boy / cyan / red / blue）同样回退
+         * [DEFAULT] —— UI 已下线旧档，显示缓存不得再回显 legacy 档；组件态
+         * 由启动自愈线程迁回默认档（AbyssApplication）。
          */
         fun from(raw: String?): LauncherIcon = when (raw) {
             GIRL.storageValue -> GIRL
-            BOY.storageValue -> BOY
-            CYAN.storageValue -> CYAN
-            RED.storageValue -> RED
-            BLUE.storageValue -> BLUE
             else -> DEFAULT
         }
     }
@@ -75,6 +82,8 @@ interface LauncherIconGateway {
     /**
      * N-ICON-001 隐匿模式：全部别名 DISABLED —— 桌面图标消失（MainActivity
      * 本体恒 enabled，深链 [恢复入口] 仍可达）。阻塞调用，失败给人话错误。
+     *
+     * N-ICON-002：自定义图片模式复用本态（隐匿 + 钉快捷方式）。
      */
     fun hide(): Result<Unit>
 

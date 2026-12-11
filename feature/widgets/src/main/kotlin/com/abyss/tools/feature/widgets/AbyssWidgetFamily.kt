@@ -8,6 +8,11 @@ import android.content.Context
 /**
  * 组件家族注册表（v0.9.0「引力场」）—— 四条 provider 家族的唯一清单。
  *
+ * U3 收口（M3E 改版 §5 桌面组件行）：桌面组件为 RemoteViews + Canvas
+ * 静态位图管线（非 Compose）—— **不接入 motion scheme / 主题动效**，
+ * 色彩遵守 M3 语义色但静态渲染；工坊预览（WidgetStudioScreen）与
+ * 桌面实体共用同一绘制实现，预览即真身，不出现假动效预览。
+ *
  * 为什么需要它：整分闹钟链（[BlackHoleTicker]）只有一条，一跳要喂饱
  * 全部家族 —— tick 广播只投递给 BlackHoleClockWidget（显式
  * PendingIntent），由它转手刷新全部；开机（BlackHoleBootReceiver）、

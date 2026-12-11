@@ -36,7 +36,7 @@
 
 ## 工具链（勿单独升降）
 
-Kotlin 2.3.21 / AGP 8.13.2 / Gradle 8.14 / Compose BOM 2026.02.00 / JDK 17 /
+Kotlin 2.3.21 / AGP 9.1.1 / Gradle 9.3.1 / Compose BOM 2026.12.00 / JDK 17 /
 compileSdk 36 / minSdk 26 / targetSdk 28。这是 Android-Guru-Agent 已验证的整组
 组合，**不接受单独升降某一个**；要升级请整组联动并通过全量 CI。依赖机器人
 的同类升级请求也已按此冻结。

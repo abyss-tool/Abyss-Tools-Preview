@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -137,6 +136,8 @@ internal fun AppOpsPanel(
                             text = if (pkg.isBlank()) "未选择应用" else selectedLabel,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            // N-UI-002 FR-003：标题显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -371,6 +372,8 @@ private fun AppPickerSheet(
                 text = "选择应用",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：弹层标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.size(10.dp))
             OutlinedTextField(
@@ -403,7 +406,9 @@ private fun AppPickerSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
+                                // N-UI-002 FR-004：14dp 圆角字面量 → shapes.medium
+                                // （十级阶梯最近档，信息密集行卡）
+                                .clip(MaterialTheme.shapes.medium)
                                 .clickable { onSelect(entry) }
                                 .padding(horizontal = 6.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -412,6 +417,8 @@ private fun AppPickerSheet(
                                 Text(
                                     text = entry.label,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     text = entry.packageName,

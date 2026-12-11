@@ -6,4 +6,36 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
+
+    <!-- N-ICON-001 FR-005（C-09）：深链恢复确认页 —— 半透明无底色，
+         AlertDialog 浮起即可，不闪全屏近黑背景（隐匿态下尤其突兀）。 -->
+    <style name="Theme.Abyss.Translucent" parent="Theme.Abyss">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+    </style>
+
+    <!-- N-WP-008 M0（§5.1 改动点 1）· T0 系统壁纸透传主题 —— 备案登记：
+         M0 实际启用走「运行时动态切换」（WallpaperWindowController：flag +
+         setBackgroundDrawable 幂等同步，冷启动近黑背景零变化，§5.1.1 冷
+         启动门禁无白/黑闪）；本主题不挂 Manifest，供后续静态启用评估
+         （真机矩阵验证 OEM windowShowWallpaper 行为后再议）。 -->
+    <style name="Theme.Abyss.Wallpaper" parent="Theme.Abyss">
+        <item name="android:windowShowWallpaper">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <!-- N-UI-004 D1（P1 骨架）：分页过渡壳局部主题 —— 仅经 ContextThemeWrapper
+         包裹 BNV / VP2 的 inflate 上下文，永不作 Activity 主题。母体取
+         Theme.Material3.DayNight.NoActionBar（Material Components 需要），
+         只提供控件所需属性；Theme.Abyss 与冷启动 windowBackground 零改动
+         （AC-001 / AC-041）。色板双源风险按 O-2 处置：颜色一律由 AbyssColors
+         → XML 同源生成，不在本主题内自定颜色字面量。 -->
+    <style name="Theme.Abyss.Paging" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/abyss_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

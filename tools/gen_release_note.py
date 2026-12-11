@@ -15,10 +15,14 @@ N-ENG-010 发布说明自动生成（issue #116 结构性收口）。
   2. 过滤版本推进机器人提交（chore(release): / bump v…）与占位符（TODO/TBD/待补充…）；
   3. 含 breaking 关键词的提交提升到首条要点（门禁要求 breaking 必须放首位）；
   4. 要点不足 3 条时以「结构性要点」补齐（门禁要求 ≥ 3）；
-  5. 产出后直接调用 validate_release_notes.validate() 自校验 —— 不合格拒写（fail-closed）。
+  5. 产出后直接调用 validate_release_notes.validate() 自校验 —— 不合格拒写（fail-closed）；
+  6. 聚合窗口以「最近一条版本推进提交」为上界截断（C-01 修复）—— 旧实现
+     固定取最近 50 条，版本节奏快于窗口时跨版本重叠，同一批 PR 在连续
+     多版说明里重复出现（实测 v0.11.51 列了 #158–#167，其中 #167 实际
+     随 v0.11.49 发布）。
 
 用法：
-  git log --pretty=format:%s -n 50 | python3 tools/gen_release_note.py \
+  git log --pretty=format:%s -n 200 | python3 tools/gen_release_note.py \
       --version 0.11.22 --version-code 96 --out docs/release-notes/v0.11.22.md
   python3 tools/gen_release_note.py --self-test
 """
@@ -38,6 +42,11 @@ import validate_release_notes as notes_gate  # noqa: E402  N-ENG-010 同一门�
 MIN_BULLETS = 3
 MAX_BULLETS = 12
 SUBJECT_MAX = 200
+
+# C-01 聚合窗口上界：版本推进机器人提交（chore(release): bump vX (code N)）。
+# 生成时本版 bump 尚未落 —— 最近一条 bump 即上一版边界，其后（更旧）的
+# 提交全部属于历史版本，不得进入本版要点。
+RELEASE_BUMP_RE = re.compile(r"^chore\(release\):\s*bump v?\d", re.IGNORECASE)
 
 # 结构性要点：去噪后要点不足 3 条时的诚实补位。内容描述发布流水线本身，
 # 不含占位符、不含合并消息 —— 可通过 N-ENG-010。顺序固定，便于回填可比对。
@@ -69,6 +78,22 @@ def _has_breaking(subject: str) -> bool:
     return any(k.lower() in low for k in notes_gate.BREAKING_KEYWORDS)
 
 
+def window_since_last_bump(subjects: list[str]) -> list[str]:
+    """C-01 修复：git log 新→旧顺序，遇到最近一条版本推进提交即截断。
+
+    旧实现由调用方固定喂最近 50 条（auto-release.yml `git log -n 50`），
+    版本节奏快于 50 条提交时窗口跨版本重叠 —— 同一批 PR 重复出现在连续
+    多版说明里。截断后窗口 = 上一版 bump 之后到 HEAD，恰为本版区间；
+    未见到 bump（首次发布 / 手工回填）时退回全量输入，行为不变。
+    """
+    out: list[str] = []
+    for s in subjects:
+        if RELEASE_BUMP_RE.match(s.strip()):
+            break
+        out.append(s)
+    return out
+
+
 def candidates(subjects: list[str], head_message: str) -> list[str]:
     """从提交主题（+ 合并提交正文首行）抽去噪要点，去重、保序。"""
     out: list[str] = []
@@ -81,7 +106,7 @@ def candidates(subjects: list[str], head_message: str) -> list[str]:
         seen.add(s)
         out.append(s)
 
-    for s in subjects:
+    for s in window_since_last_bump(subjects):
         offer(s)
     # 合并提交首行是「Merge …」，正文首行才是 PR 主题 —— 只取第一个非合并消息行
     if head_message:
@@ -206,6 +231,35 @@ def self_test() -> int:
     bad = "- Merge pull request #99 from x/y\n- 修复某问题\n- 新增某功能"
     ok6, _ = gate_accepts(bad, "0.0.6")
     failed += _check("自校验接线：含合并消息的文本必被拒", ok6 is False, f"→ ok={ok6}")
+
+    # 夹具 7（C-01）：聚合窗口必须在上一版 bump 处截断 —— 跨版本 PR 不得
+    # 混入本版要点（v0.11.51 把 #158–#167 旧 PR 全部带入的实测回归形态）。
+    span = [
+        "fix(x): 本版新修复 (#171)",
+        "chore(release): bump v0.11.52 (code 126) [skip ci]",
+        "fix(background): 上一版修复 (#170)",
+        "chore(release): bump v0.11.51 (code 125) [skip ci]",
+        "feat(ui): 更早版本的改动 (#160)",
+    ]
+    note7 = generate("0.0.7", "7", span, "")
+    leaked = any(tag in note7 for tag in ("(#170)", "(#160)", "上一版修复", "更早版本"))
+    failed += _check(
+        "聚合窗口：跨版本 PR 必须被截断在本版区间",
+        (not leaked) and "(#171)" in note7,
+        f"→ leaked={leaked}",
+    )
+
+    # 夹具 8（C-01）：无 bump 边界（首次发布 / 手工回填）时窗口退回全量 —— 不丢要点。
+    fresh = ["feat: 新增 A 功能", "fix: 修复 B 问题", "perf: 优化 C 流程"]
+    note8 = generate("0.0.8", "8", fresh, "")
+    kept8 = all(x in note8 for x in ("新增 A 功能", "修复 B 问题", "优化 C 流程"))
+    failed += _check("聚合窗口：无 bump 边界时退回全量输入", kept8)
+
+    # 夹具 9（C-01）：窗口内只有 bump（上一版刚发、本版零提交）—— 结构性
+    # 要点补齐且过门禁，不空转也不报错。
+    note9 = generate("0.0.9", "9", ["chore(release): bump v0.0.8 (code 8) [skip ci]"], "")
+    ok9, _ = gate_accepts(note9, "0.0.9")
+    failed += _check("聚合窗口：零提交版本结构性补齐且过门禁", ok9, f"→ ok={ok9}")
 
     if failed:
         print(f"[self-test] ✗ {failed} 例不符 —— 发布说明生成器回归失败", file=sys.stderr)

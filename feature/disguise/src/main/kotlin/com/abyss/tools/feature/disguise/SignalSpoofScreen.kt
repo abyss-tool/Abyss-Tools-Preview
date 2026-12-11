@@ -42,12 +42,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abyss.tools.core.common.Capability
 import com.abyss.tools.core.common.PrivilegeSnapshot
+import com.abyss.tools.core.designsystem.component.AbyssLoadingIndicator
 import com.abyss.tools.core.designsystem.component.SectionHeader
+import com.abyss.tools.core.designsystem.theme.RemoteViewSimPalette
+import com.abyss.tools.core.shell.EffectState
 import com.abyss.tools.core.shell.OverlayCommands
 import com.abyss.tools.core.shell.ShellGateway
 import com.abyss.tools.core.shell.ShizukuStatus
 import com.abyss.tools.core.shell.SignalCommands
-import com.abyss.tools.core.shell.failureSummary
+import com.abyss.tools.core.shell.VerifiedShellActions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -78,6 +81,8 @@ fun SignalSpoofScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // SHL-009：生效态断言执行器（连接性开关读回断言）
+    val runner = rememberVerifiedRunner()
 
     // ── 覆盖层（显示伪装）状态 ────────────────────────────────────────
     var spec by remember { mutableStateOf(settings.signalSpec) }
@@ -139,36 +144,67 @@ fun SignalSpoofScreen(
         if (SignalOverlayService.isRunning) SignalOverlayService.update(newSpec)
     }
 
-    fun apply(label: String, command: String, newFlag: Boolean, onApplied: () -> Unit) {
+    /** 连接性反馈（Applied 之外绝不显示「已生效」语气）。 */
+    fun showConnectivityFeedback(label: String, state: EffectState<Boolean>) {
+        when (state) {
+            is EffectState.Applied -> {
+                feedbackError = false
+                feedback = "$label 已${if (state.value) "开启" else "关闭"}（读回一致）"
+                feedbackDetail = null
+            }
+
+            is EffectState.Reverted -> {
+                feedbackError = true
+                feedback = "$label${state.reason}"
+                feedbackDetail = state.raw
+            }
+
+            is EffectState.Blocked -> {
+                feedbackError = true
+                feedback = "$label${state.error.humanMessage}"
+                feedbackDetail = state.error.technicalDetail
+            }
+
+            is EffectState.ProfileOnly -> {
+                feedbackError = true
+                feedback = "$label${state.note}"
+                feedbackDetail = null
+            }
+        }
+    }
+
+    /** 连接性开关（SHL-009）：官方通道下发 → settings get 读回，不一致自动回滚反向命令。 */
+    fun applyVerified(
+        label: String,
+        toggle: VerifiedShellActions.ConnectivityToggle,
+        enable: Boolean,
+        onApplied: () -> Unit,
+    ) {
         if (busy) return
         busy = true
         scope.launch {
-            gateway.exec(command)
-                .onSuccess { result ->
-                    if (result.isSuccess) {
-                        onApplied()
-                        feedbackError = false
-                        feedback = "$label 已${if (newFlag) "开启" else "关闭"}（真实生效）"
-                        feedbackDetail = null
-                    } else {
-                        feedbackError = true
-                        feedback = "$label 切换被系统拒绝"
-                        feedbackDetail = result.stderr.ifBlank { result.stdout }.trim().ifBlank { null }
-                    }
-                }
-                .onFailure { e ->
-                    feedbackError = true
-                    feedback = "$label 切换失败：${e.message ?: e.javaClass.simpleName}"
-                    feedbackDetail = null
-                }
+            val state = VerifiedShellActions.connectivity(runner, gateway, toggle, enable)
             busy = false
+            if (state is EffectState.Applied) onApplied()
+            showConnectivityFeedback(label, state)
+        }
+    }
+
+    /** 飞行模式回退形态（Android 8~10）：设置项 + 定向广播，读回 settings get。 */
+    fun applyVerifiedLegacy(label: String, enable: Boolean, onApplied: () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val state = VerifiedShellActions.connectivityLegacyAirplane(runner, gateway, enable)
+            busy = false
+            if (state is EffectState.Applied) onApplied()
+            showConnectivityFeedback(label, state)
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         SpoofHeader(title = "信号伪装", onBack = onBack)
         LazyColumn(
@@ -218,6 +254,9 @@ fun SignalSpoofScreen(
                             else -> "未授予（需 Shizuku 或系统设置页）"
                         },
                     )
+                    // SHL-009：诚实边界上屏（原只写在服务注释里）—— 覆盖层
+                    // 只改屏幕像素，App 读数仍真值，锁屏 / QS 不显示。
+                    add("生效边界" to "仅屏幕像素 · App 读数仍真值 · 锁屏与下拉面板不显示")
                 }
                 KeyValueCard(title = "显示伪装状态", rows = rows)
             }
@@ -238,6 +277,8 @@ fun SignalSpoofScreen(
                         text = "网络Assertion",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        // N-UI-002 FR-003：标题显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.size(10.dp))
                     FakeNetworkType.entries.chunked(3).forEach { rowItems ->
@@ -259,6 +300,8 @@ fun SignalSpoofScreen(
                         text = "信号格数",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        // N-UI-002 FR-003：标题显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.size(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -273,7 +316,12 @@ fun SignalSpoofScreen(
                     Spacer(Modifier.size(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("伪装 Wi-Fi 已连接", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "伪装 Wi-Fi 已连接",
+                                style = MaterialTheme.typography.bodyMedium,
+                                // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                             Text(
                                 text = "无 Wi-Fi / 关 Wi-Fi 时状态栏同样显示连接图标",
                                 style = MaterialTheme.typography.bodySmall,
@@ -314,6 +362,8 @@ fun SignalSpoofScreen(
                             text = "图标右缘留白",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
+                            // N-UI-002 FR-003：标题显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
@@ -338,7 +388,12 @@ fun SignalSpoofScreen(
                     Spacer(Modifier.size(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("遮挡条", style = MaterialTheme.typography.bodyMedium)
+                            Text(
+                                "遮挡条",
+                                style = MaterialTheme.typography.bodyMedium,
+                                // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                             Text(
                                 text = "盖住真实信号位（如无 SIM 角标）的实心底条",
                                 style = MaterialTheme.typography.bodySmall,
@@ -365,6 +420,8 @@ fun SignalSpoofScreen(
                         text = "图标配色",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        // N-UI-002 FR-003：标题显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.size(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -479,10 +536,17 @@ fun SignalSpoofScreen(
                         modifier = Modifier.weight(1f),
                     ) {
                         if (overlayBusy) {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            // U2（M3E 改版 §5）：读回断言短等待 → shape-morphing
+                            // LoadingIndicator（reduced motion 自动降级静态确定态）
+                            AbyssLoadingIndicator(modifier = Modifier.size(16.dp))
                             Spacer(Modifier.size(8.dp))
                         }
-                        Text(if (overlayRunning) "更新Assertion" else "启动显示伪装")
+                        Text(
+                            if (overlayRunning) "更新Assertion" else "启动显示伪装",
+                            // U1（M3E 改版 §4.2 主操作按钮行）：主 CTA 文字换
+                            // emphasized 档（labelLarge 官方 emphasized 派生）。
+                            style = MaterialTheme.typography.labelLargeEmphasized,
+                        )
                     }
                     OutlinedButton(
                         onClick = {
@@ -537,6 +601,8 @@ fun SignalSpoofScreen(
                             Text(
                                 text = "重启后自动恢复",
                                 style = MaterialTheme.typography.bodyMedium,
+                                // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = "开机后等 Shizuku 就绪再拉起覆盖层（最多重试 3 次）",
@@ -559,6 +625,9 @@ fun SignalSpoofScreen(
                 )
             }
 
+            // SHL-009：连接性开关的生效范围声明（真实开关，与快捷设置等价）
+            item { VerifiedScopeCard(VerifiedShellActions.CONNECTIVITY_SCOPE) }
+
             item {
                 Column(
                     modifier = Modifier
@@ -577,9 +646,9 @@ fun SignalSpoofScreen(
                         flag = airplane,
                         busy = busy,
                         onToggle = { enable ->
-                            apply(
+                            applyVerified(
                                 "飞行模式",
-                                SignalCommands.setAirplaneMode(enable),
+                                VerifiedShellActions.ConnectivityToggle.AIRPLANE,
                                 enable,
                             ) { airplane = enable }
                         },
@@ -595,9 +664,11 @@ fun SignalSpoofScreen(
                         flag = mobileData,
                         busy = busy,
                         onToggle = { enable ->
-                            apply("移动数据", SignalCommands.setMobileData(enable), enable) {
-                                mobileData = enable
-                            }
+                            applyVerified(
+                                "移动数据",
+                                VerifiedShellActions.ConnectivityToggle.MOBILE_DATA,
+                                enable,
+                            ) { mobileData = enable }
                         },
                     )
                     Spacer(Modifier.size(6.dp))
@@ -611,7 +682,11 @@ fun SignalSpoofScreen(
                         flag = wifi,
                         busy = busy,
                         onToggle = { enable ->
-                            apply("Wi-Fi", SignalCommands.setWifi(enable), enable) { wifi = enable }
+                            applyVerified(
+                                "Wi-Fi",
+                                VerifiedShellActions.ConnectivityToggle.WIFI,
+                                enable,
+                            ) { wifi = enable }
                         },
                     )
                     Spacer(Modifier.size(12.dp))
@@ -646,17 +721,13 @@ fun SignalSpoofScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = {
-                                apply("飞行模式（回退）", SignalCommands.setAirplaneModeLegacy(true), true) {
-                                    airplane = true
-                                }
+                                applyVerifiedLegacy("飞行模式（回退）", true) { airplane = true }
                             },
                             enabled = !busy,
                         ) { Text("开启（回退）") }
                         OutlinedButton(
                             onClick = {
-                                apply("飞行模式（回退）", SignalCommands.setAirplaneModeLegacy(false), false) {
-                                    airplane = false
-                                }
+                                applyVerifiedLegacy("飞行模式（回退）", false) { airplane = false }
                             },
                             enabled = !busy,
                         ) { Text("关闭（回退）") }
@@ -681,7 +752,9 @@ private fun SignalPreview(spec: SignalSpoofSpec) {
 
 @Composable
 private fun PreviewStrip(spec: SignalSpoofSpec, dark: Boolean, paint: NativePaint) {
-    val bg = if (dark) Color(0xFF101014) else Color(0xFFF2F2F5)
+    // N-UI-002 FR-004：RemoteViews 状态栏仿真色 → 语义派生（调色板层持有，
+    // 业务页零 hex；仿真的是系统底色，三档不随主题漂移）
+    val bg = if (dark) RemoteViewSimPalette.StatusBarDarkBg else RemoteViewSimPalette.StatusBarLightBg
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
@@ -714,7 +787,7 @@ private fun PreviewStrip(spec: SignalSpoofSpec, dark: Boolean, paint: NativePain
         // 描边一圈，避免浅底与页面背景融为一体
         drawRoundRect(
             cornerRadius = CornerRadius(10.dp.toPx()),
-            color = Color(0x14888888),
+            color = RemoteViewSimPalette.SimStripStroke,
             style = Stroke(width = 1.dp.toPx()),
         )
     }
@@ -730,7 +803,13 @@ private fun SwitchRow(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：行标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
@@ -738,7 +817,8 @@ private fun SwitchRow(
             )
         }
         if (busy && flag == null) {
-            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            // U2（M3E 改版 §5）：连接性读回短等待 → LoadingIndicator
+            AbyssLoadingIndicator(Modifier.size(18.dp))
             Spacer(Modifier.size(8.dp))
         }
         Switch(checked = flag == true, onCheckedChange = { onToggle(it) })

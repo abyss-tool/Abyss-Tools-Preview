@@ -109,3 +109,12 @@
 | 3 | `minApp` 具体宿主版本号（暂用 0.10.0 占位） | APP-100、DC-100 |
 | 4 | 默认配额 8GB 与 QEMU 档位数值 | LIN-002/003、DC-101 |
 | 5 | 性能基线目标值需真机实测后定稿 | ENG-100 §7 |
+
+## v1.3（2026-12-06）· 主壳接入 Linux 运行时能力中介
+
+- 新增 `core:linux-runtime`：Linux 插件契约 AIDL 与 Parcelable 的主壳副本、`LinuxRuntimeClient`（按包名 + 动作串绑定，绑定前校验发布者签名指纹，处理未安装 / 未运行 / Binder 死亡）、`LinuxRuntimeGateway`（内部通道与消费方通道的统一入口）。
+- 会话与授权由主壳管理：`LinuxSessionRegistry` 负责签发、临近过期续签（同一 sessionId、新 nonce）、按 driver 回收、主壳退出时全量注销；消费方会话的 grant 以消费方为 driver。
+- 新增导出服务 `LinuxRuntimeBrokerService`（动作串 `com.abyss.tools.plugin.action.LINUX_RUNTIME_BROKER`）：`getRuntimeInfo / openSession / refreshGrant / close / registerCallback`，每个事务先由 Binder uid 反查调用方身份，再走 `CapabilityBinder` 校验。
+- 内置终端接入 Linux PTY 后端：运行环境可用时走交互式 shell，不可用时回退原有内置 Shell，并在界面如实显示当前后端与原因。
+- 插件中心新增「Linux 运行环境」状态卡（版本、组件、宿主类型、Shizuku 状态、原因与引导动作）与 ShizuPosed 环境状态卡。
+- 状态归约、错误码映射、会话账本均有 JVM 单测；真机联调（Linux 插件、Shizuku、ShizuPosed）未在本版验证，详见 `docs/LINUX_RUNTIME_HOST.md`。

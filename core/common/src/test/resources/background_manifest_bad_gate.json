@@ -1,0 +1,83 @@
+{
+  "schema": "abyss-background-v1",
+  "revision": 3,
+  "enabled": true,
+  "activeId": "b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+  "assets": [
+    {
+      "id": "b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+      "kind": "VIDEO",
+      "source": "LOCAL_SAF",
+      "uriRef": "saf:doc-7f31",
+      "file": "backgrounds/b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff.mp4",
+      "posterFile": "backgrounds/b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff.webp",
+      "mime": "video/mp4",
+      "sha256": "b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+      "width": 1080,
+      "height": 1920,
+      "sizeBytes": 1843200,
+      "durationMs": 8000,
+      "importedAt": "2026-12-07T02:41:00+08:00"
+    }
+  ],
+  "render": {
+    "fit": "CENTER_CROP",
+    "cropLeft": 0.0,
+    "cropTop": 0.08,
+    "cropRight": 1.0,
+    "cropBottom": 0.92,
+    "parallaxFactor": 0.08,
+    "scrim": 0.18,
+    "quality": "BALANCED",
+    "glassProfile": "AUTO"
+  },
+  "playback": {
+    "mode": "LIVE",
+    "fps": 24,
+    "muted": true,
+    "loop": true
+  },
+  "samplePolicy": "SAMPLE_1FPS",
+  "playbackGate": {
+    "apiOk": true,
+    "decodeOk": true,
+    "powerOk": true,
+    "visible": false,
+    "userOptIn": true
+  },
+  "playlist": {
+    "enabled": true,
+    "mode": "INTERVAL",
+    "ids": [
+      "b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff"
+    ],
+    "intervalMin": 60,
+    "byTimeOfDay": []
+  },
+  "interaction": {
+    "enabled": true,
+    "kinds": [
+      "TOUCH",
+      "TIME_OF_DAY",
+      "POWER_STATE"
+    ],
+    "gyroUserOptIn": false
+  },
+  "package": {
+    "format": "NONE",
+    "sourceSha256": null,
+    "dir": null,
+    "entryCount": 0,
+    "unpackedBytes": 0,
+    "maxRatio": 0,
+    "sceneFile": null
+  },
+  "systemWallpaper": {
+    "appliedAt": null,
+    "flags": [
+      "SYSTEM",
+      "LOCK"
+    ],
+    "lastResult": null
+  }
+}

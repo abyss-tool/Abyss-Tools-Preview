@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- N-UI-004 §4.4 · 分页过渡壳视图树（PagingShellRoot 装配的布局骨架）：
+     ContextThemeWrapper(Theme.Abyss.Paging) 包裹 inflate（D1），fitsSystemWindows
+     全 false（edge-to-edge 由 BarInsetPolicy 消费 navigationBars + ime）。
+     背景平面（abyss_backdrop_host）在下、弹性+VP2 居中、BNV 贴底悬浮。 -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/abyss_pager_shell_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fitsSystemWindows="false">
+
+    <!-- 全局背景 composition 单点（D3：唯一采样源，禁止每页各起 RenderEffect） -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/abyss_backdrop_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- 顶部弹性容器（NestedScrollingParent3，只认垂直轴，横向留给 VP2） -->
+    <com.abyss.tools.ui.paging.ElasticOverScrollLayout
+        android:id="@+id/abyss_elastic_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.viewpager2.widget.ViewPager2
+            android:id="@+id/abyss_pager"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@android:color/transparent" />
+    </com.abyss.tools.ui.paging.ElasticOverScrollLayout>
+
+    <!-- BNV（四 tab / LABELED / 原生 active indicator；底色运行期置透明） -->
+    <com.google.android.material.bottomnavigation.BottomNavigationView
+        android:id="@+id/abyss_bottom_nav"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@android:color/transparent" />
+</FrameLayout>

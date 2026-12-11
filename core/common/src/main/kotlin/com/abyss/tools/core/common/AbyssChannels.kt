@@ -39,6 +39,20 @@ object AbyssChannels {
     const val PLUGIN_INDEX_JSON: String =
         "https://raw.githubusercontent.com/abyss-tool/Abyss-Plugins/main/plugins.json"
 
+    /**
+     * 签名脚本仓库索引（N-SCR-001 / DC-015）：发布仓 main 分支 scripts/ 下
+     * 的 `index.json` + 同名 `.minisig`（Ed25519 detached 签名，先验签再解析）。
+     * 默认关闭自动检查（FR-007）—— ScriptLab「刷新仓库」显式拉取。
+     */
+    const val SCRIPT_INDEX_JSON: String =
+        "https://raw.githubusercontent.com/abyss-tool/Abyss-Tools-Release/main/scripts/index.json"
+
+    // N-UPD-004 v3（v0.12.20）· 实验全量下线裁决：远端镜像目录清单
+    // （MIRRORS_JSON / abyss-mirror-index-v1）随镜像竞速实验移除 —— 择镜
+    // 回退内置 MirrorCatalog + probeCache 基线；发布仓 mirrors.json 如仍
+    // 存在仅作历史资产，客户端不再读取。新域准入纪律（ADR-016）不变：
+    // 必须走 PR 修改 [MirrorCatalog] + FetchHostPolicy 白名单。
+
     /** GitHub 仓库页跳转（About 链接用）。 */
     fun repoUrl(repo: String): String = "https://github.com/$repo"
 

@@ -17,6 +17,14 @@ import com.abyss.tools.core.update.VcdiffPatchApplier
  *    PackageInstallerApkGateway，含同签名门禁与用户确认页转发）；
  *  - APK 二进制增量的合成（vcdiff）仍属发布流水线的一部分，v0.2 接入 ——
  *    当前 applyDataPatch 只服务数据层资产（abyss-patch-v1）。
+ *
+ * N-UPD-004 v3（v0.12.20）· 实验全量下线裁决（用户指令：「下载速度还没
+ * 之前快，恢复之前的下载方式，实验性内容直接不要了」）：条件式分片
+ * （chunk）/ 流式摘要 / 断点内容身份（ResumeMeta）/ 预热缓存复用四条
+ * 实验链全量移除 —— 下载编排恢复 v0.11.49 基线行为（单连接 `.part`
+ * 断点续传 + 全盘 SHA-256 校验 + 整包缓存命中秒回），仅保留与速度实验
+ * 无关的 **0.4 P0 硬卡死根治**（[downloadAndSynthesizeChain] 全链一次
+ * 合成语义）。
  */
 class UpdateManager(
     private val transport: HttpTransport,
@@ -106,6 +114,88 @@ class UpdateManager(
                 expectedTargetSize = targetSizeBytes,
                 output = output,
             )
+        }
+    }
+
+    /**
+     * P0 硬卡死修复（N-UPD-004 0.4）：跨版本补丁链**一次合成到终态**。
+     *
+     * 旧链只装 BFS 首跳（N-1 版中间产物），而装前期望门禁钉在通道最新
+     * versionCode —— 首跳产物必被拒且该失败无整包回退，跨版本用户永久
+     * 卡死（v0.11.89 → v0.11.91 实证）。本管线沿 [chain] 逐跳合成：
+     * 每跳「下载补丁 → 验补丁摘要 → vcdiff 合成（基/目标双重校验内建）」，
+     * 上一跳产物即下一跳基；终态额外与通道整包摘要 [finalSha256] 复核。
+     *
+     * 纪律（fail-closed，与单跳管线同源）：
+     *  - 任一跳缺 baseSha256 / targetSha256（旧清单）→ 失败，调用方回退整包；
+     *  - 任一跳补丁摘要 / 基摘要 / 目标摘要不符 → 失败并清理全部中间产物；
+     *  - 成功后只保留终态 APK（中间产物与补丁文件全部清理，不占缓存坑）。
+     *
+     * @param chain         补丁链全路径（首跳基 = [baseApk]；尾跳产物 = 终态）
+     * @param finalSha256   通道整包摘要（version.json.download.sha256；终态复核）
+     * @param finalSizeBytes 通道整包字节数（尾跳体积校验；0 = 不校验）
+     * @param baseApk       设备上当前已装版本的 APK 文件
+     */
+    suspend fun downloadAndSynthesizeChain(
+        chain: List<PatchInfo>,
+        finalSha256: String,
+        finalSizeBytes: Long,
+        baseApk: File,
+        onProgress: (readBytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (chain.isEmpty()) {
+                throw IOException("补丁链为空 —— 请使用整包更新")
+            }
+            if (finalSha256.isBlank()) {
+                throw IOException("通道未提供整包摘要 —— 无法合成，请使用整包更新")
+            }
+            chain.forEachIndexed { index, hop ->
+                if (hop.baseSha256.isNullOrBlank() || hop.targetSha256.isNullOrBlank()) {
+                    throw IOException("补丁链第 ${index + 1} 跳（${hop.fromTag} → ${hop.toTag ?: "?"}）缺少基/目标摘要 —— 回退整包更新")
+                }
+            }
+            val patchFiles = mutableListOf<File>()
+            val hopOutputs = mutableListOf<File>()
+            try {
+                var currentBase = baseApk
+                chain.forEachIndexed { index, hop ->
+                    val patchFile = downloadPatch(hop, onProgress).getOrThrow()
+                    patchFiles += patchFile
+                    if (!Digests.verify(patchFile, hop.sha256)) {
+                        throw IOException("补丁 SHA-256 校验失败 —— 已丢弃下载（fail-closed）")
+                    }
+                    val isLast = index == chain.lastIndex
+                    val output = File(cacheDir, "synthesized-hop${index + 1}-${hop.toTag ?: "next"}.apk")
+                    VcdiffPatchApplier().apply(
+                        baseApk = currentBase,
+                        expectedBaseSha256 = hop.baseSha256!!,
+                        patch = patchFile,
+                        // 尾跳目标摘要缺省回退通道整包摘要（旧清单兼容）；
+                        // 中间跳必须自带目标摘要（链式完整性锚点）。
+                        expectedTargetSha256 = hop.targetSha256 ?: finalSha256,
+                        expectedTargetSize = if (isLast && finalSizeBytes > 0) finalSizeBytes else 0L,
+                        output = output,
+                    )
+                    hopOutputs += output
+                    currentBase = output
+                }
+                val finalApk = hopOutputs.last()
+                // 终态双重校验：链尾产物必须等于通道整包摘要（belt & braces
+                // —— 每跳已验，此处再对齐 version.json，防清单漂移）。
+                if (!Digests.verify(finalApk, finalSha256)) {
+                    throw IOException("补丁链终态摘要与通道整包不符 —— 回退整包更新（fail-closed）")
+                }
+                // 成功：清理中间产物与补丁文件，只留终态（不占 30MB 级缓存坑）。
+                hopOutputs.dropLast(1).forEach { runCatching { it.delete() } }
+                patchFiles.forEach { runCatching { it.delete() } }
+                finalApk
+            } catch (t: Throwable) {
+                // 失败：全链产物与补丁文件清零 —— 绝不留半截可安装文件。
+                hopOutputs.forEach { runCatching { it.delete() } }
+                patchFiles.forEach { runCatching { it.delete() } }
+                throw t
+            }
         }
     }
 

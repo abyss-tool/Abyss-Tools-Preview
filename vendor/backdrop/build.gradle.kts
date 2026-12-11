@@ -2,16 +2,17 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.kyant.backdrop"
-    // 36 对齐宿主 app（PR #362 矩阵：Compose 1.10.3 线的 aar-metadata 门槛）。
+    // 37 对齐宿主 app（M3E 改版 U0 整组联动：BOM 2026.12.00 线的 aar-metadata
+    // 门槛 —— Compose 1.13.1 / material3 1.5.0 要求 compileSdk ≥ 37）。
     // vendored 源码（上游 1.0.0 血统 + diag-20261011 热修 + PR #364 彩色
-    // DefaultHighlight）已在该 BOM 下经 GitHub Actions 全链路编译验证。
-    compileSdk = 36
+    // DefaultHighlight）跨线热修：asFrameworkPaint() 在 Compose 1.13 升级为
+    // ERROR 级废弃，两处迁移 asAndroidPaint()（平台特定扩展，语义等价）。
+    compileSdk = 37
 
     defaultConfig {
         // 上游 backdrop 1.0.0 支持到 API 21；宿主 app minSdk 26 —— 取交集上游值，
@@ -35,10 +36,10 @@ kotlin {
 }
 
 dependencies {
-    // 对齐宿主 app 的 Compose BOM（2026.02.00 = Compose 1.10.3）—— 上游 1.0.0
-    // 血统源码的 API 需求（GraphicsLayer / RenderEffect / Modifier.Node /
-    // RuntimeShader 桥接等）在 1.10.3 下向后兼容（Compose 二进制兼容承诺 +
-    // PR #362 CI 全量编译实证）。
+    // 对齐宿主 app 的 Compose BOM（2026.12.00 = Compose 1.13.1，M3E 改版 U0）
+    // —— 上游 1.0.0 血统源码的 API 需求（GraphicsLayer / RenderEffect /
+    // Modifier.Node / RuntimeShader 桥接等）依据 Compose 二进制兼容承诺；
+    // 跨线实证由本 PR 的 CI 全量构建承担（GlassProbeTest 降级用例在列）。
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)

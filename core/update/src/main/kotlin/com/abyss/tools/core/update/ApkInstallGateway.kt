@@ -1,6 +1,19 @@
 package com.abyss.tools.core.update
 
 import java.io.File
+import java.io.IOException
+
+/**
+ * 安装期望门禁违约（v0.11.92 P0 硬卡死修复）：通道清单声明的
+ * versionCode 与 APK 实际 versionCode 不一致 —— 门禁 0 抛出。
+ *
+ * 类型化的意义：该失败**可自动回退整包**（同一清单的整包资产与声明
+ * 恒一致，回退即自救），区别于签名 / 降级等不可回退违约 —— 调用方
+ * （SettingsScreen 自更新流）按类型捕获后转 [UpdateManager.downloadVerifiedApk]，
+ * 绝不让用户停在无出路的死胡同（v0.11.89 → v0.11.91 跨版本链首跳
+ * 中间产物被拒且无回退的事故复盘）。
+ */
+class InstallExpectationViolation(message: String) : IOException(message)
 
 /**
  * APK 安装网关 —— Android 侧（:app）实现的注入点。

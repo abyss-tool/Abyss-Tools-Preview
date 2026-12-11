@@ -42,8 +42,8 @@
 
 ## 工具链（勿单独升降）
 
-Kotlin 2.3.21 / AGP 8.13.2 / Gradle 8.14 / Compose BOM 2026.02.00 /
-JDK 17 / compileSdk 36 / minSdk 26 / targetSdk 28（钉 28：终端引擎的
+Kotlin 2.3.21 / AGP 9.1.1 / Gradle 9.3.1 / Compose BOM 2026.12.00 /
+JDK 17 / compileSdk 37 / minSdk 26 / targetSdk 28（钉 28：终端引擎的
 SELinux 红线，见 app/build.gradle.kts 注释）。升降版本须整组联动并过
 全量 CI。版本矩阵源自 Android-Guru-Agent 已验证组合。
 

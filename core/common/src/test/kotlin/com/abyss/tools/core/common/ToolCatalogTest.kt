@@ -53,8 +53,8 @@ class ToolCatalogTest {
     // ── FEAT-039（v0.10.2）：权限矩阵数据契约 ───────────────────────────
 
     @Test
-    fun `全部 29 条工具都登记了 access 且与权限矩阵一致`() {
-        assertEquals(29, ToolCatalog.tools.size)
+    fun `全部 32 条工具都登记了 access 且与权限矩阵一致`() {
+        assertEquals(32, ToolCatalog.tools.size)
         val expected: Map<String, Set<Capability>> = mapOf(
             "app-builder" to setOf(Capability.SHIZUKU_SHELL, Capability.INSTALL_UNKNOWN),
             "linux-runtime" to setOf(Capability.SHIZUKU_SHELL, Capability.INSTALL_UNKNOWN),
@@ -64,6 +64,8 @@ class ToolCatalogTest {
             "battery-doctor" to emptySet(),
             "abyss-guard" to emptySet(),
             "provider-probe" to emptySet(),
+            "scenario-engine" to emptySet(),
+            "telemetry" to emptySet(),
             "virus-guard" to setOf(Capability.SHIZUKU_SHELL, Capability.INSTALL_UNKNOWN, Capability.APP_OBSERVE),
             "terminal" to setOf(Capability.SHIZUKU_SHELL),
             "script-lab" to setOf(Capability.SHIZUKU_SHELL),
@@ -78,13 +80,15 @@ class ToolCatalogTest {
             "device-admin" to emptySet(),
             "media-lab" to emptySet(),
             "qr-craft" to emptySet(),
-            "automation" to setOf(Capability.SHIZUKU_SHELL, Capability.ACCESSIBILITY),
+            "automation" to setOf(Capability.SHIZUKU_SHELL),
             "widget-studio" to emptySet(),
             "dynamic-island" to setOf(Capability.OVERLAY),
             "live-wallpaper" to emptySet(),
             "network-audit" to emptySet(),
             "backup-master" to emptySet(),
             "file-preview" to emptySet(),
+            // N-DL-001：多线程下载器（零能力门槛，直链下载）
+            "downloader" to emptySet(),
         )
         assertEquals(expected.keys, ToolCatalog.tools.map { it.id }.toSet())
         ToolCatalog.tools.forEach { tool ->
@@ -126,7 +130,8 @@ class ToolCatalogTest {
                 "qr-craft", "media-lab", "backup-master", "network-audit",
                 "widget-studio", "live-wallpaper",
                 "battery-doctor", "privacy-guard", "device-admin", "abyss-guard",
-                "provider-probe", "file-preview",
+                "provider-probe", "scenario-engine", "telemetry", "downloader",
+                "file-preview",
             ),
             zero,
         )
@@ -140,8 +145,9 @@ class ToolCatalogTest {
     }
 
     @Test
-    fun `FRAMEWORK 占位已清零（FEAT-041 处置决策）`() {
-        assertEquals(0, ToolCatalog.tools.count { it.status == ToolStatus.FRAMEWORK })
+    fun `占位词汇位已退役（FEAT-041 清零 → SHL-009 删除枚举）`() {
+        // v0.10.16 目录内清零后，渲染层死分支与枚举词汇位于 SHL-009 P0
+        // 一并删除 —— 「路线图中」占位卡不得回归（统一由能力门禁表达）。
         // battery-doctor 已于 v0.10.11 转正（N-BAT-001，PR #44），不在下线名单
         listOf("code-editor", "time-shift")
             .forEach { assertNull(ToolCatalog.byId(it)) }
@@ -167,5 +173,34 @@ class ToolCatalogTest {
                 tool.title.none { it in "。；——" },
             )
         }
+    }
+
+    // ── N-ACC-001（v0.12）：无障碍代点降级数据契约 ──────────────────────
+
+    @Test
+    fun `代点模式仅存在于两个已降级条目且均标记 deprecated`() {
+        val deprecatedModes = ToolCatalog.tools.flatMap { tool ->
+            tool.access.modes.filter { it.deprecated }.map { tool.id to it.name }
+        }
+        assertEquals(
+            setOf("task-blueprint" to "自动确认", "automation" to "代点"),
+            deprecatedModes.toSet(),
+        )
+    }
+
+    @Test
+    fun `无障碍能力不再作为整页执行门槛（仅残留在已降级模式内）`() {
+        ToolCatalog.tools.forEach { tool ->
+            assertTrue(
+                "access.required 仍含 ACCESSIBILITY（N-ACC-001 违约）: ${tool.id}",
+                Capability.ACCESSIBILITY !in tool.access.required,
+            )
+        }
+        val accActiveModes = ToolCatalog.tools.flatMap { tool ->
+            tool.access.modes
+                .filter { !it.deprecated && Capability.ACCESSIBILITY in it.required }
+                .map { tool.id to it.name }
+        }
+        assertTrue("仍有可用模式依赖无障碍: $accActiveModes", accActiveModes.isEmpty())
     }
 }

@@ -22,6 +22,8 @@ CHANNEL = re.compile(
     r"^https://raw\.githubusercontent\.com/abyss-tool/abyss-plugin-[a-z0-9-]+/main/patches/index\.json$"
 )
 
+HEX64 = re.compile(r"^[0-9a-fA-F]{64}$")
+
 errors: list[str] = []
 
 
@@ -85,6 +87,14 @@ def check_channel_fixtures() -> None:
         tag = data.get("tag")
         if tag is not None and tag != f"v{data.get('versionName')}":
             fail(f"{path}: tag({tag}) 与 versionName(v{data.get('versionName')}) 不一致")
+        # N-UPD-004（[1/15]）：download 分片可选字段成对性（完整差分链规则
+        # 在 validate_patch_channel.py [15/15]，此处只做 schema 级基础校验）
+        download = data.get("download")
+        if isinstance(download, dict):
+            has_size = download.get("chunkSize") is not None
+            has_shas = download.get("chunkSha256s") is not None
+            if has_size != has_shas:
+                fail(f"{path}: download.chunkSize 与 chunkSha256s 必须成对出现")
         patch = data.get("patch")
         if patch is not None:
             if not isinstance(patch, dict):
@@ -94,6 +104,9 @@ def check_channel_fixtures() -> None:
                 fail(f"{path}: patch.url 缺失")
             if not str(patch.get("fromTag", "")).startswith("v"):
                 fail(f"{path}: patch.fromTag 应为 v 前缀 tag")
+            for field in ("baseSha256", "targetSha256"):
+                if patch.get(field) is not None and not HEX64.match(str(patch[field])):
+                    fail(f"{path}: patch.{field} 须为 64 位 hex")
     patches_index = base / "patches-index.json"
     if patches_index.exists():
         data = read_json(patches_index)
@@ -107,6 +120,17 @@ def check_channel_fixtures() -> None:
             if key in seen:
                 fail(f"{patches_index}: 重复补丁段 {key}")
             seen.add(key)
+        # N-UPD-004：聚合直达（aggregates）条目必须指向 latestTag（FR-012）
+        latest = data.get("latestTag")
+        for i, agg in enumerate(data.get("aggregates", []) or []):
+            if not isinstance(agg, dict):
+                fail(f"{patches_index}: aggregates[{i}] 须为对象")
+                continue
+            if latest and agg.get("toTag") != latest:
+                fail(f"{patches_index}: aggregates[{i}].toTag({agg.get('toTag')}) ≠ latestTag({latest})")
+            for field in ("sha256", "baseSha256", "targetSha256"):
+                if agg.get(field) is not None and not HEX64.match(str(agg[field])):
+                    fail(f"{patches_index}: aggregates[{i}].{field} 须为 64 位 hex")
 
 
 def check_plugin_index_fixture(path: Path | None = None) -> None:

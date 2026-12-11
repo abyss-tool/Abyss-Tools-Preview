@@ -145,6 +145,8 @@ internal fun PermissionAuditPanel(
             text = "权限审计",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         Text(
@@ -271,6 +273,8 @@ private fun PermissionAuditSheet(
                 text = "权限审计 · ${app.label}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = app.packageName,
@@ -313,6 +317,8 @@ private fun PermissionAuditSheet(
                     Text(
                         text = "白名单危险权限 ${rows.size} 项 · 已授予 $grantedCount 项",
                         style = MaterialTheme.typography.labelLarge,
+                        // N-UI-002 FR-003：统计文本显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.size(6.dp))
                     LazyColumn(
@@ -421,6 +427,8 @@ internal fun SensitiveOpsPanel(runner: SysRunner) {
             text = "敏感操作记录",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         Text(
@@ -569,6 +577,8 @@ internal fun DeviceIdlePanel(
             text = "Doze 白名单（deviceidle whitelist）",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         Text(
@@ -626,6 +636,8 @@ internal fun DeviceIdlePanel(
                         Text(
                             text = pkg,
                             style = MaterialTheme.typography.bodyMedium,
+                            // N-UI-002 FR-003：包名行显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -781,6 +793,8 @@ internal fun NetPolicyPanel(
             text = "流量策略（cmd netpolicy）",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         Text(
@@ -817,6 +831,8 @@ internal fun NetPolicyPanel(
             text = "按应用策略（uid-policy）",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         Text(
@@ -835,6 +851,8 @@ internal fun NetPolicyPanel(
                 text = app.label,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = app.packageName,
@@ -862,10 +880,14 @@ internal fun NetPolicyPanel(
                 Text(
                     text = "UID: ${uid ?: "读取中…"}",
                     style = MaterialTheme.typography.bodyMedium,
+                    // N-UI-002 FR-003：键值行显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "当前策略: $policyText",
                     style = MaterialTheme.typography.bodyMedium,
+                    // N-UI-002 FR-003：键值行显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.size(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

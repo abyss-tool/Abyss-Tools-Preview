@@ -5,7 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * LauncherIcon fail-closed 解析测试（纯 JVM，FEAT-036 AC-003）。
+ * LauncherIcon fail-closed 解析测试（纯 JVM，FEAT-036 AC-003；N-ICON-002
+ * AC-001 档位精简后改例：legacy 四档存储值同样回退默认档）。
  */
 class LauncherIconTest {
 
@@ -27,12 +28,11 @@ class LauncherIconTest {
     }
 
     @Test
-    fun `from 五档精确命中`() {
-        assertEquals(LauncherIcon.GIRL, LauncherIcon.from("girl"))
-        assertEquals(LauncherIcon.BOY, LauncherIcon.from("boy"))
-        assertEquals(LauncherIcon.CYAN, LauncherIcon.from("cyan"))
-        assertEquals(LauncherIcon.RED, LauncherIcon.from("red"))
-        assertEquals(LauncherIcon.BLUE, LauncherIcon.from("blue"))
+    fun `from legacy 四档存储值回退 GIRL（N-ICON-002 UI 下线旧档）`() {
+        assertEquals(LauncherIcon.GIRL, LauncherIcon.from("boy"))
+        assertEquals(LauncherIcon.GIRL, LauncherIcon.from("cyan"))
+        assertEquals(LauncherIcon.GIRL, LauncherIcon.from("red"))
+        assertEquals(LauncherIcon.GIRL, LauncherIcon.from("blue"))
     }
 
     @Test
@@ -42,5 +42,11 @@ class LauncherIconTest {
         assertEquals(values.size, values.toSet().size)
         assertEquals(aliases.size, aliases.toSet().size)
         assertTrue(LauncherIcon.entries.all { it.aliasComponent.startsWith("Launcher") })
+    }
+
+    @Test
+    fun `selectable 档唯一为少女（N-ICON-002 档位精简）`() {
+        val selectable = LauncherIcon.entries.filter { it.selectable }
+        assertEquals(listOf(LauncherIcon.GIRL), selectable)
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.abyss.tools.core.designsystem.component.SectionHeader
+import com.abyss.tools.core.designsystem.component.rememberSheetHideExit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -173,7 +175,6 @@ internal fun BlueprintEditor(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         // ── 页头 ─────────────────────────────────────────────────────
         Row(
@@ -193,6 +194,8 @@ internal fun BlueprintEditor(
                 text = if (initial == null) "新建蓝图" else "编辑蓝图",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -250,6 +253,8 @@ internal fun BlueprintEditor(
                         text = "校验通过：${manifest.name}",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        // N-UI-002 FR-003：标题显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Spacer(Modifier.size(4.dp))
                     Text(
@@ -280,6 +285,8 @@ internal fun BlueprintEditor(
                     text = "调度模式",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.size(8.dp))
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -352,6 +359,8 @@ internal fun BlueprintEditor(
                                         text = "每天 ${SchedulePlanner.formatDailyMinute(dailyMinute)}",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.SemiBold,
+                                        // N-UI-002 FR-003：标题显式取色（onSurface）
+                                        color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     Text(
                                         text = "到期在后台自动执行本蓝图（时区跟随系统）",
@@ -399,7 +408,14 @@ internal fun BlueprintEditor(
             initialMinute = dailyMinute % 60,
             is24Hour = true,
         )
-        ModalBottomSheet(onDismissRequest = { timePickerVisible = false }) {
+        // 平滑退场（过渡动画优化）：取消 / 确定先播 M3 隐场动画再翻状态 ——
+        // 弹层不再瞬移消失（scrim 路径 ModalBottomSheet 内部本就先 hide 再回调）。
+        val pickerSheetState = rememberModalBottomSheetState()
+        val exitPicker = rememberSheetHideExit(pickerSheetState) { timePickerVisible = false }
+        ModalBottomSheet(
+            onDismissRequest = { timePickerVisible = false },
+            sheetState = pickerSheetState,
+        ) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
@@ -411,16 +427,18 @@ internal fun BlueprintEditor(
                     text = "选择每日执行时刻",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.size(12.dp))
                 TimePicker(state = pickerState)
                 Spacer(Modifier.size(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { timePickerVisible = false }) { Text("取消") }
+                    TextButton(onClick = exitPicker) { Text("取消") }
                     Button(
                         onClick = {
                             dailyMinute = pickerState.hour * 60 + pickerState.minute
-                            timePickerVisible = false
+                            exitPicker()
                             saveError = null
                         },
                     ) { Text("确定") }

@@ -76,6 +76,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.graphics.drawable.toBitmap
 import com.abyss.tools.core.common.UiState
+import com.abyss.tools.core.designsystem.component.AbyssLoadingIndicator
+import com.abyss.tools.core.designsystem.component.AbyssWavyProgress
 import com.abyss.tools.core.designsystem.component.ChipTone
 import com.abyss.tools.core.designsystem.component.InfoRow
 import com.abyss.tools.core.designsystem.component.SectionHeader
@@ -380,7 +382,6 @@ fun BackupScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         BackupHeader(title = "备份迁移", onBack = onBack)
         LazyColumn(
@@ -520,6 +521,8 @@ private fun BackupHeader(title: String, onBack: () -> Unit) {
             text = title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -573,6 +576,8 @@ private fun HonestIntroCard() {
         Text(
             text = "内置级备份：APK 资料库 / 配置与插件清单包 / 恢复",
             style = MaterialTheme.typography.bodyMedium,
+            // N-UI-002 FR-003：边界说明显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         // UI-001：插件级边界说明段删除（能力边界走 FEAT-018 规格）
     }
@@ -607,6 +612,8 @@ private fun StatCard(value: Int?, label: String, modifier: Modifier = Modifier) 
             text = value?.toString() ?: "…",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
+            // N-UI-002 FR-003：统计大字显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = label,
@@ -664,7 +671,8 @@ private fun ApkLibraryCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                        // U2（M3E 改版 §5）：短等待 → LoadingIndicator（morph）
+                        AbyssLoadingIndicator(modifier = Modifier.size(20.dp))
                         Text(
                             text = "正在读取应用列表…",
                             style = MaterialTheme.typography.bodySmall,
@@ -717,7 +725,8 @@ private fun ApkLibraryCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.size(4.dp))
-            LinearProgressIndicator(
+            // U2（M3E 改版 §5）：备份导出长任务 → 波浪进度
+            AbyssWavyProgress(
                 progress = { exportProgress },
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -812,6 +821,8 @@ private fun ExportResultCard(
             text = "导出结果（Download/$BACKUP_DIR_NAME）",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(6.dp))
         exported.forEach { apk ->
@@ -823,6 +834,8 @@ private fun ExportResultCard(
                     Text(
                         text = apk.displayName,
                         style = MaterialTheme.typography.bodySmall,
+                        // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -865,7 +878,8 @@ private fun ConfigBackupCard(
         }
         if (busy) {
             Spacer(Modifier.size(8.dp))
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            // U2（M3E 改版 §5）：备份包生成长任务 → 波浪进度（不定态）
+            AbyssWavyProgress(modifier = Modifier.fillMaxWidth())
         }
         result?.let { zip ->
             Spacer(Modifier.size(10.dp))
@@ -878,6 +892,8 @@ private fun ConfigBackupCard(
                         text = zip.displayName,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
+                        // N-UI-002 FR-003：行卡标题显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -925,7 +941,8 @@ private fun RestoreCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                    // U2（M3E 改版 §5）：恢复校验短等待 → LoadingIndicator
+                    AbyssLoadingIndicator(modifier = Modifier.size(20.dp))
                     Text(
                         text = "校验中（条目名 / 体量 / 根目录三道闸）…",
                         style = MaterialTheme.typography.bodySmall,
@@ -974,6 +991,8 @@ private fun RestorePreviewCard(
             text = "校验通过 —— 备份包预览",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         InfoRow(label = "来源版本", value = preview.manifest.appVersion)
@@ -1039,6 +1058,8 @@ private fun RestoreReportCard(report: BackupEngine.RestoreReport) {
             text = "恢复完成 —— 执行报告",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         InfoRow(label = "写入文件", value = report.restoredFiles.toString())
@@ -1064,6 +1085,8 @@ private fun SessionLogCard(sessionLog: List<LogEntry>) {
             text = "本次会话记录",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
             text = "仅本页内存记录，退出即清（不入盘、不上报）",

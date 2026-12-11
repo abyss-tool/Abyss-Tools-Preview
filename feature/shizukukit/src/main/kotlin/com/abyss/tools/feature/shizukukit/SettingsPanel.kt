@@ -293,6 +293,8 @@ private fun CurrentValueCard(value: String?, known: Boolean, caption: String) {
             style = MaterialTheme.typography.headlineSmall,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：读回值大字显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
         )

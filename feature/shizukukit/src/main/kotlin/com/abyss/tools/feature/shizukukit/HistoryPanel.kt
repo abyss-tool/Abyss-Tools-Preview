@@ -63,6 +63,8 @@ internal fun HistoryPanel(
                         text = "执行历史",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
+                        // N-UI-002 FR-003：标题显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = "最近 ${records.size} 条 · 上限 ${HistoryStore.MAX_ITEMS} · 点条目回填",

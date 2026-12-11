@@ -143,3 +143,6 @@ eb5539697809e34c2699218998025e98a47cc5879b889d5c69b90495e86d4d09  # 授权引导
 eecb350544c56ee0fa495e9b0d1496ed3d78d17fa9c2f0d6e380fc509db19658  # 授权引导：N-EXP-006 权限人话说明（PluginScreens.kt:1433）
 ee7a0255aa05dd1b7710848b1d795fcc05d02d50a44ef135efc61f1b3fcfb9e6  # 授权引导：N-EXP-006 权限人话说明（PluginScreens.kt:1440）
 155697b7d4535ba5a7b20c85bc3a14e40930b0d58cba972e4c1363f3fb11512a  # 授权引导：N-EXP-006 权限人话说明（PluginScreens.kt:1447）
+
+# N-UPD-004 v3（v0.12.20）· 实验全量下线裁决：SLOW_LINK / CHUNK_VERIFY_FAILED /
+# RESUME_STALE 三条人话引导白名单行随实验失败分类移除（UpdateFailureSheet 分支已删）。

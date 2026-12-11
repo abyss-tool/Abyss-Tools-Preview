@@ -14,6 +14,11 @@ import okhttp3.Request
  *
  * 用接口隔离 OkHttp 的原因：单元测试注入 FakeTransport（零网络、零 mock
  * 框架），CI 上不依赖任何外部服务的可用性。
+ *
+ * N-UPD-004 v3（v0.12.20）· 实验全量下线裁决：分片下载原语
+ * （downloadRange）与流式摘要（downloadWithDigest）两接口随实验链
+ * 一并移除 —— 传输层恢复 v0.11.49 基线三方法面（get / getBytes /
+ * download），下载行为 = 单连接 + `.part` 断点续传 + 原子收尾。
  */
 interface HttpTransport {
 

@@ -8,13 +8,25 @@
   "download": {
     "url": "https://example.com/abyss-v0.2.0.apk",
     "sizeBytes": 12345678,
-    "sha256": "aa11bb22cc33dd44ee55ff6677889900aabbccddeeff00112233445566778899"
+    "sha256": "d586f05ba7a15c119b9df2c78c78d837b42629bfd4c3589f104f99a130293d9f",
+    "chunkSize": 2097152,
+    "chunkSha256s": [
+      "a5e444026dae88a6a6c60809b495db9e0703544b47698c0e9bbe60c6ac135d4a",
+      "63915e050351973f9c8b87e4ebd561a4d3ce446a050038f1c350ebaf4e42156b",
+      "4d4377dc0af0be46fdbc3d1e86bc8f75a675ecf3a1df91b2adeebe05bac592e0",
+      "aeb332becc00030f2c569002d6bdfff27ac77b0f5994f836ce14c39c78c1c4ea",
+      "310e32b68d8af05d333b41a697785d0a73e9528085ffc9dd7b339b554277be85",
+      "0146ffc87dcfb4ff47684502c7ec88fa25951136d7b24ebabb58a60ed5f972d6"
+    ]
   },
   "patch": {
     "fromTag": "v0.1.0",
     "toTag": "v0.2.0",
     "url": "https://example.com/patch_abyss_v0.1.0_to_v0.2.0.zip",
     "sizeBytes": 234567,
-    "sha256": "11aabb22cc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900"
+    "sha256": "7465cc0580ea67f3786a118a687120e94d1840c165611394f28ff338f326c835",
+    "baseSha256": "af683cb1515c4d61cae133b95bfc1b576da75d464776bf23dac8381301a1cdac",
+    "targetSha256": "d586f05ba7a15c119b9df2c78c78d837b42629bfd4c3589f104f99a130293d9f",
+    "compression": "xdelta3-lzma"
   }
 }

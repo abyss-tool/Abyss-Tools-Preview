@@ -83,6 +83,10 @@ class UpdateTracer(
         emit(UpdateEvent(phase = UpdateEvent.Phase.CHUNK_VERIFIED,
             mirrorId = mirrorId, bytesDownloaded = bytes, latencyMs = latencyMs))
 
+    // N-UPD-004 v3（v0.12.20）· 实验下线裁决：批量并发 / 竞速 / 分片 /
+    // 流式摘要 / 合成 / 预热六类实验埋点随实验链一并移除（调用方已不存在），
+    // 基线埋点（N-UPD-003 全集）零改动。
+
     fun installStarted() =
         emit(UpdateEvent(phase = UpdateEvent.Phase.INSTALL_STARTED))
 
@@ -104,12 +108,26 @@ class UpdateTracer(
         val totalBytes = events.filter { it.bytesTotal > 0 }.lastOrNull()?.bytesTotal ?: 0
         val retries = events.count { it.phase == UpdateEvent.Phase.DOWNLOAD_RESTARTED }
         val error = events.firstOrNull { it.phase == UpdateEvent.Phase.FAILED }?.error
+        // N-UPD-004（FR-017）：§1.2 全量指标 —— 下载字节 / 墙钟 / 有效吞吐 /
+        // 重试数 / 镜像切换数（诊断中心与导出消费）
+        val downloadBytes = events
+            .filter { it.phase == UpdateEvent.Phase.DOWNLOAD_COMPLETED }
+            .maxOfOrNull { it.bytesDownloaded } ?: 0L
+        val effectiveKbps = if (totalLatency > 0 && downloadBytes > 0) {
+            downloadBytes / 1024L * 1000L / totalLatency
+        } else 0L
+        val mirrorSwitch = events
+            .mapNotNull { it.mirrorId }
+            .zipWithNext()
+            .count { (a, b) -> a != b }
         return UpdateSessionSummary(
             sessionId = sessionId, source = source,
             success = error == null && events.any { it.phase == UpdateEvent.Phase.INSTALL_COMPLETED },
             mirrorId = mirrorId, totalLatencyMs = totalLatency,
             totalBytes = totalBytes, retries = retries,
-            error = error, eventCount = events.size
+            error = error, eventCount = events.size,
+            downloadBytes = downloadBytes, wallMs = totalLatency,
+            effectiveKbps = effectiveKbps, mirrorSwitchCount = mirrorSwitch,
         )
     }
 
@@ -134,5 +152,13 @@ data class UpdateSessionSummary(
     val totalBytes: Long,
     val retries: Int,
     val error: UpdateFailure?,
-    val eventCount: Int
+    val eventCount: Int,
+    /** N-UPD-004（FR-017）：本次会话实际下载字节（差分生效时 ≪ totalBytes）。 */
+    val downloadBytes: Long = 0L,
+    /** 墙钟总耗时（= totalLatencyMs 别名，§1.2 口径名）。 */
+    val wallMs: Long = 0L,
+    /** 有效吞吐 KB/s = downloadBytes / 墙钟（R_eff 口径）。 */
+    val effectiveKbps: Long = 0L,
+    /** 镜像切换次数（§1.2 mirror_switch：切换不导致整包重下）。 */
+    val mirrorSwitchCount: Int = 0,
 )

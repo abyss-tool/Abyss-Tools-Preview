@@ -40,6 +40,8 @@
 
 ## 3. 功能需求
 
+> **N-UI-003 标注（2026-12-09）**：FR-001 首屏 `TierBadge` 消费点、档位说明对话框入口与 8 段能力条已随「权限管理」单卡合并下线（首屏档位展示下线 = 显式删除，文案黑名单见 N-UI-003 §R06）；档位模型 `PrivilegeTier` / `TierCalculator` / `PrivilegeSnapshot.allows()` 按裁决 D3 全保留（功能放行公式 `required ⊆ capabilities` 不变）；`TierBadge` / `TierExplanationDialog` 组件保留（OnboardingScreen 仍在消费）。
+
 | 编号 | 需求描述（原子、可验证） |
 |---|---|
 | FR-001 | 仪表盘状态区顶部渲染 `TierBadge(snapshot)`，文字 = `snapshot.tier.label`，色调按五档固定（BASIC 灰 / ADVANCED 蓝 / SENIOR 绿 / MAX 橙 / ULTRA 紫）；`snapshot == null`（旧调用）时退回旧两枚圆点，零破坏。 |

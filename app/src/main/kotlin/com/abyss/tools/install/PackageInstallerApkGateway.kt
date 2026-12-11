@@ -16,6 +16,7 @@ import android.os.Build
 import android.os.Parcelable
 import com.abyss.tools.core.update.ApkInstallGateway
 import com.abyss.tools.core.update.InstallExpectation
+import com.abyss.tools.core.update.InstallExpectationViolation
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CountDownLatch
@@ -77,7 +78,10 @@ class PackageInstallerApkGateway(private val context: Context) : ApkInstallGatew
         // ── 门禁 0：期望门禁（v0.7.8，通道清单 vs 实际 APK）────────────
         if (expectation != null) {
             if (archiveVersionCode != expectation.expectedVersionCode) {
-                throw IOException(
+                // P0 硬卡死修复（v0.11.92）：类型化违约 —— 调用方按类型捕获后
+                // 自动回退整包（同清单整包资产与声明恒一致），不再死胡同。
+                // 文案逐字保留（用户可见语义不变）。
+                throw InstallExpectationViolation(
                     "APK 版本（$archiveVersionCode）与通道声明（${expectation.expectedVersionCode}）不一致 —— " +
                         "疑似镜像资产错位，拒绝安装（fail-closed）",
                 )

@@ -2,6 +2,7 @@ package com.abyss.tools.feature.island
 
 import android.content.Context
 import android.content.Intent
+import com.abyss.tools.core.designsystem.theme.PresetSwatches
 import android.content.SharedPreferences
 import android.os.BatteryManager
 import androidx.compose.ui.graphics.Color
@@ -72,12 +73,17 @@ internal data class IslandPrefs(
     }
 }
 
-/** 预设主题色（4 色，全部避开蓝紫系）。 */
+/**
+ * 预设主题色（4 色，全部避开蓝紫系）。
+ *
+ * N-UI-002 FR-004：字面色收敛到 core:designsystem 调色板层
+ * （PresetSwatches —— 业务页零 hex），本枚举只留 key / label / 引用。
+ */
 internal enum class IslandColorPreset(val key: String, val label: String, val color: Color) {
-    ABYSS_TEAL("abyss_teal", "深渊青", Color(0xFF14B8A6)),
-    WARM_ORANGE("warm_orange", "暖橙", Color(0xFFF2762E)),
-    CRIMSON("crimson", "绯红", Color(0xFFE0455A)),
-    INK_GREEN("ink_green", "墨绿", Color(0xFF2F7D5B)),
+    ABYSS_TEAL("abyss_teal", "深渊青", PresetSwatches.IslandAbyssTeal),
+    WARM_ORANGE("warm_orange", "暖橙", PresetSwatches.IslandWarmOrange),
+    CRIMSON("crimson", "绯红", PresetSwatches.IslandCrimson),
+    INK_GREEN("ink_green", "墨绿", PresetSwatches.IslandInkGreen),
 }
 
 /**

@@ -98,7 +98,6 @@ fun DeviceAdminScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         // 页头：返回 + 标题 + 状态徽章
         Row(
@@ -115,6 +114,8 @@ fun DeviceAdminScreen(
                 text = "设备管理器",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             LabeledStatusChip(
@@ -279,7 +280,12 @@ fun DeviceAdminScreen(
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                     ) {
-                        Text(entry.title, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            entry.title,
+                            style = MaterialTheme.typography.bodySmall,
+                            // N-UI-002 FR-003：记录行主文本显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
                         if (entry.undo != null) {
                             TextButton(onClick = {
                                 journal.undoAt(index)?.let { undo ->
@@ -414,6 +420,8 @@ private fun PolicyActionRow(
                     text = action.title,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.size(8.dp))
                 LabeledStatusChip(text = "风险 ${action.risk.label}", tone = riskTone(action.risk))

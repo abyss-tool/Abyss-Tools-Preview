@@ -1,6 +1,7 @@
 package com.abyss.tools.feature.qrcraft
 
 import androidx.compose.ui.graphics.Color
+import com.abyss.tools.core.designsystem.theme.PresetSwatches
 
 /** 一组配色预设（前景 = 码点色，背景 = 静区/底色）。 */
 data class QrColorPreset(
@@ -18,12 +19,14 @@ data class QrColorPreset(
  */
 object QrPalette {
 
+    // N-UI-002 FR-004：色彩学字面值对收敛到 core:designsystem 调色板层
+    // （PresetSwatches —— 业务页零 hex），本对象只留编排与命名。
     val presets: List<QrColorPreset> = listOf(
-        QrColorPreset(name = "深渊青", foreground = Color(0xFF08363E), background = Color(0xFFE6F6F9)),
-        QrColorPreset(name = "深海", foreground = Color(0xFF04222A), background = Color(0xFFBFE9F2)),
-        QrColorPreset(name = "墨黑纸白", foreground = Color(0xFF141414), background = Color(0xFFFFFFFF)),
-        QrColorPreset(name = "暖橙", foreground = Color(0xFF7A3B00), background = Color(0xFFFFF1E0)),
-        QrColorPreset(name = "墨绿", foreground = Color(0xFF0C3D26), background = Color(0xFFE3F5EB)),
-        QrColorPreset(name = "绯红", foreground = Color(0xFF77121F), background = Color(0xFFFBE9EC)),
+        QrColorPreset(name = "深渊青", foreground = PresetSwatches.QrAbyssFg, background = PresetSwatches.QrAbyssBg),
+        QrColorPreset(name = "深海", foreground = PresetSwatches.QrDeepSeaFg, background = PresetSwatches.QrDeepSeaBg),
+        QrColorPreset(name = "墨黑纸白", foreground = PresetSwatches.QrInkFg, background = PresetSwatches.QrInkBg),
+        QrColorPreset(name = "暖橙", foreground = PresetSwatches.QrWarmOrangeFg, background = PresetSwatches.QrWarmOrangeBg),
+        QrColorPreset(name = "墨绿", foreground = PresetSwatches.QrInkGreenFg, background = PresetSwatches.QrInkGreenBg),
+        QrColorPreset(name = "绯红", foreground = PresetSwatches.QrCrimsonFg, background = PresetSwatches.QrCrimsonBg),
     )
 }

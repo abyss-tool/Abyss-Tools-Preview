@@ -8,12 +8,20 @@
   "download": {
     "url": "https://example.com/abyss-v0.3.0.apk",
     "sizeBytes": 23456789,
-    "sha256": "bb22cc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900aa11"
+    "sha256": "c90b9675e7de0d000649f4269ba9715b93eb9dda3c93b18c925344c7b47a5fcf",
+    "chunkSize": 2097152,
+    "chunkSha256s": [
+      "cea3a1231317fa8977b589a6e83edc28387f420babd9ab4a97ac614321e62c47",
+      "60c0982176b65f6b0b47f2a33ba0c2d223efa71ac3d1858da64c19ac3564dad3"
+    ]
   },
   "patch": {
     "fromTag": "v0.2.0",
     "url": "https://example.com/patch_abyss_v0.2.0_to_v0.3.0.zip",
     "sizeBytes": 345678,
-    "sha256": "22bbcc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900aa11bb"
+    "sha256": "1f9830a90b9dbcb3225cf1d1601f734a2fefe47edf962e0ef4f600d94baddafd",
+    "baseSha256": "d586f05ba7a15c119b9df2c78c78d837b42629bfd4c3589f104f99a130293d9f",
+    "targetSha256": "c90b9675e7de0d000649f4269ba9715b93eb9dda3c93b18c925344c7b47a5fcf",
+    "compression": "xdelta3-lzma"
   }
 }

@@ -8,14 +8,50 @@
       "toTag": "v0.2.0",
       "url": "https://example.com/patch_abyss_v0.1.0_to_v0.2.0.zip",
       "sizeBytes": 234567,
-      "sha256": "11aabb22cc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900"
+      "sha256": "7465cc0580ea67f3786a118a687120e94d1840c165611394f28ff338f326c835",
+      "baseSha256": "af683cb1515c4d61cae133b95bfc1b576da75d464776bf23dac8381301a1cdac",
+      "targetSha256": "d586f05ba7a15c119b9df2c78c78d837b42629bfd4c3589f104f99a130293d9f"
     },
     {
       "fromTag": "v0.2.0",
       "toTag": "v0.3.0",
       "url": "https://example.com/patch_abyss_v0.2.0_to_v0.3.0.zip",
       "sizeBytes": 345678,
-      "sha256": "22bbcc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900aa11bb"
+      "sha256": "1f9830a90b9dbcb3225cf1d1601f734a2fefe47edf962e0ef4f600d94baddafd",
+      "baseSha256": "d586f05ba7a15c119b9df2c78c78d837b42629bfd4c3589f104f99a130293d9f",
+      "targetSha256": "c90b9675e7de0d000649f4269ba9715b93eb9dda3c93b18c925344c7b47a5fcf"
+    },
+    {
+      "fromTag": "v0.1.0",
+      "toTag": "v0.3.0",
+      "url": "https://example.com/agg_abyss_v0.1.0_to_v0.3.0.vcdiff",
+      "sizeBytes": 456789,
+      "sha256": "9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d",
+      "baseSha256": "af683cb1515c4d61cae133b95bfc1b576da75d464776bf23dac8381301a1cdac",
+      "targetSha256": "c90b9675e7de0d000649f4269ba9715b93eb9dda3c93b18c925344c7b47a5fcf",
+      "compression": "xdelta3-lzma"
+    }
+  ],
+  "aggregates": [
+    {
+      "fromTag": "v0.1.0",
+      "toTag": "v0.3.0",
+      "url": "https://example.com/agg_abyss_v0.1.0_to_v0.3.0.vcdiff",
+      "sizeBytes": 456789,
+      "sha256": "ab48783a4148f058a69b53b682353f3904c2cb10b031e894addf7ae37485fa2d",
+      "baseSha256": "af683cb1515c4d61cae133b95bfc1b576da75d464776bf23dac8381301a1cdac",
+      "targetSha256": "c90b9675e7de0d000649f4269ba9715b93eb9dda3c93b18c925344c7b47a5fcf",
+      "compression": "xdelta3-lzma"
+    },
+    {
+      "fromTag": "v0.2.0",
+      "toTag": "v0.3.0",
+      "url": "https://example.com/agg_abyss_v0.2.0_to_v0.3.0.vcdiff",
+      "sizeBytes": 234567,
+      "sha256": "6d11f2a948642fbc6eea3be9ff7ed3520d8b30f03077f5322a9d7b0ffb63be05",
+      "baseSha256": "d586f05ba7a15c119b9df2c78c78d837b42629bfd4c3589f104f99a130293d9f",
+      "targetSha256": "c90b9675e7de0d000649f4269ba9715b93eb9dda3c93b18c925344c7b47a5fcf",
+      "compression": "xdelta3-lzma"
     }
   ]
 }

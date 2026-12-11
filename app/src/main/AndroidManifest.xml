@@ -17,10 +17,24 @@
          经 Settings.canDrawOverlays 引导，无运行时弹窗） -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- N-BG-004 FR-001：通道 B 系统静态壁纸（WallpaperManager.setStream 桥接；
+         targetSdk 28 下为普通权限，无需运行时弹窗；只写 poster 静帧） -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+
     <!-- 二维码工坊：API 26-28 保存到公共相册（API 29+ 走 MediaStore 免权限） -->
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
+
+    <!-- N-WP-001 FR-004（N-BG-009 通道 A 修订）：.mpkg 全机扫描的媒体库
+         通道可见性。API 29+ 的 scoped storage 下，无此权限的
+         MediaStore.Files 查询只返回本应用贡献的行（不抛异常、静默空
+         结果）——「本机扫描」恒空即此因。targetSdk 28 使本应用在
+         Android 10-16 上保持 legacy external storage，运行时授予后
+         files 表全可见。普通运行时权限（用户可拒，拒绝时扫描自动降级
+         SAF 目录树通道，MpkgScanner 侧跳过无效查询）；不申请
+         MANAGE_EXTERNAL_STORAGE（N-BG-009 红线不放松）。 -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
 
     <!-- 定位伪装：前台服务持续供给测试坐标（targetSdk 28 同 Termux 语义，
          无 FGS type 强制） -->
@@ -57,6 +71,9 @@
         <!-- ARC-011：Dhizuku 提供端（原版 Dhizuku；Shevery 已在上表）—— 提供端
              是否为设备所有者由 DevicePolicyManager.isDeviceOwnerApp 交叉验证。 -->
         <package android:name="com.rosan.dhizuku" />
+        <!-- ShizuPosed 管理器：整包可见。状态 provider（authority com.shizuposed.manager.status）属于该包；
+             不用 provider 写法，因为该写法会与依赖库 Dhizuku-API 的 queries 声明在清单合并时冲突 -->
+        <package android:name="com.shizuposed.manager" />
     </queries>
 
     <!-- allowBackup=false：伪装配置 / 指令历史 / 蓝图脚本不进云备份域
@@ -153,7 +170,7 @@
             android:exported="true"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:theme="@style/Theme.Abyss">
+            android:theme="@style/Theme.Abyss.Translucent">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -164,9 +181,48 @@
             </intent-filter>
         </activity>
 
+        <!-- N-BG-009 FR-002：.mpkg 系统 ACTION_VIEW 关联（宽 MIME 注册 +
+             应用层魔数闸门 —— MpkgOpenActivity 第一步读 32 字节经 N-BG-008
+             决策表判定，非壁纸包立即 finish：零授权 / 零落盘 / 零主界面跳转，
+             FR-003）。预览在本 Activity 内完成（content:// 临时读授权不转交，
+             FR-004）；「取消关联」开关经 setComponentEnabledSetting 显式
+             启停（默认开，FR-005）。file:// 分支仅为兼容旧文件管理器。 -->
+        <activity
+            android:name=".MpkgOpenActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@style/Theme.Abyss">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <!-- 宽 MIME：覆盖 octet-stream / zip / vnd.apple.installer+xml /
+                     null 兜底（Android 无统一 .mpkg MIME 映射） -->
+                <data android:mimeType="*/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:pathPattern=".*\.mpkg" />
+                <data android:pathPattern=".*\.MPKG" />
+            </intent-filter>
+        </activity>
+
         <!-- 定位伪装引擎：mock_location 测试源注入（前台服务） -->
         <service
             android:name="com.abyss.tools.feature.disguise.LocationSpoofService"
+            android:exported="false" />
+
+        <!-- N-DL-001：多线程下载器前台服务（用户发起型，任务全部终态后自停；
+             targetSdk 28 豁免期不声明 foregroundServiceType，升 target 时按
+             N-CMP-002 清单整组改造，建议 dataSync） -->
+        <service
+            android:name="com.abyss.tools.feature.downloader.DownloaderService"
             android:exported="false" />
 
         <!-- 电量伪装保持守护：周期重申 dumpsys battery 伪装值（前台服务） -->
@@ -235,10 +291,12 @@
             </intent-filter>
         </receiver>
 
-        <!-- ARC-011 / FEAT-040（v0.10.2）：无障碍服务 —— 只做前台包名感知 +
-             手势代点两类原语；isAccessibilityTool=false 如实声明（冒称会被
-             设备保护机制拦截），不申请 canRetrieveWindowContent。配置见
-             res/xml/accessibility_service_config.xml。 -->
+        <!-- ARC-011 / FEAT-040（v0.10.2）→ N-ACC-001（v0.12）：无障碍服务 ——
+             兼容期只读残留：仅做前台包名感知快照（不驱动执行体）；手势代点
+             已按 Play 无障碍政策红线整段下线（canPerformGestures 移除、全仓
+             dispatchGesture 归零，verified_action_guard.py V4 守卫）；
+             isAccessibilityTool=false 如实声明，不申请 canRetrieveWindowContent。
+             配置见 res/xml/accessibility_service_config.xml。 -->
         <service
             android:name=".privilege.AbyssAccessibilityService"
             android:exported="false"
@@ -295,5 +353,13 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+            <!-- Linux 能力中介：消费方插件经此绑定，由主壳完成身份、签名、索引与依赖校验后下发会话 -->
+        <service
+            android:name="com.abyss.tools.linux.LinuxRuntimeBrokerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.abyss.tools.plugin.action.LINUX_RUNTIME_BROKER" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

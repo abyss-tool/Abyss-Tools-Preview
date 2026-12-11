@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -116,6 +115,9 @@ fun HelpIconButton(
 /**
  * 锁定徽标：锁形 + 「需 Shizuku、无障碍」短文案（[lockedLabel] 由 core:common 生成）。
  * [a11y] 为完整朗读文案（含最低档位）。
+ *
+ * ARC-012 D-4 / §4.3：白锁 + `#999999` 说明（灰度分层），不再用彩色锁
+ * 或整卡降透明度表达锁定 —— 卡面不降透明度，可读性由对比度保证。
  */
 @Composable
 fun LockBadge(
@@ -131,7 +133,7 @@ fun LockBadge(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = ChipTone.WARN.content,
+            tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(14.dp),
         )
         Spacer(Modifier.size(4.dp))
@@ -139,13 +141,10 @@ fun LockBadge(
             text = lockedText,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = ChipTone.WARN.content,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
-
-/** 锁定卡整体降透明度（视觉弱化，不改变语义）。 */
-fun Modifier.lockedAlpha(locked: Boolean): Modifier = if (locked) alpha(0.62f) else this
 
 /**
  * 可见文字状态徽章（非交互）：8dp 圆点 + 短文字，颜色从 [ChipTone] 派生。

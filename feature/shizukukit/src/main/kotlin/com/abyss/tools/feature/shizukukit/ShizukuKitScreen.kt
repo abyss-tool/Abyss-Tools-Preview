@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DateRange
 import androidx.compose.material.icons.rounded.List
@@ -165,7 +164,6 @@ fun ShizukuKitScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         KitHeader(onBack = onBack)
 
@@ -242,7 +240,9 @@ private fun KitTabBar(selected: KitTab, onSelect: (KitTab) -> Unit) {
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
+                    // N-UI-002 FR-004：14dp 圆角字面量 → shapes.medium
+                    // （十级阶梯最近档，与 AppOps 行卡同档）
+                    .clip(MaterialTheme.shapes.medium)
                     .background(background)
                     .clickable { onSelect(item) }
                     .padding(vertical = 8.dp),

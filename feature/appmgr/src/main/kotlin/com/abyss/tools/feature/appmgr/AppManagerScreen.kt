@@ -174,7 +174,6 @@ fun AppManagerScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         AppManagerHeader(
             title = "应用管理器",
@@ -334,6 +333,8 @@ fun AppManagerScreen(
                                     text = "冻结状态读取失败",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
+                                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Spacer(Modifier.size(4.dp))
                                 Text(
@@ -374,6 +375,8 @@ fun AppManagerScreen(
                                                 },
                                                 style = MaterialTheme.typography.titleSmall,
                                                 fontWeight = FontWeight.SemiBold,
+                                                // N-UI-002 FR-003：计数标题显式取色（onSurface）
+                                                color = MaterialTheme.colorScheme.onSurface,
                                             )
                                             // UI-001：冻结卡说明段删除 —— 计数即语义
                                         }
@@ -499,6 +502,8 @@ private fun RecentKeywordRow(keyword: String, onClick: () -> Unit) {
         Text(
             text = keyword,
             style = MaterialTheme.typography.bodyLarge,
+            // N-UI-002 FR-003：行主文本显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -539,6 +544,8 @@ private fun AppRowCard(
             Text(
                 text = app.label,
                 style = MaterialTheme.typography.titleSmall,
+                // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

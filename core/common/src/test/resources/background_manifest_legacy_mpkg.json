@@ -1,0 +1,74 @@
+{
+  "schema": "abyss-background-v1",
+  "revision": 4,
+  "enabled": true,
+  "activeId": "b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+  "assets": [
+    {
+      "id": "b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+      "kind": "MPKG_MEDIA",
+      "source": "LOCAL_MPKG",
+      "file": "backgrounds/packages/b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff/bg.mp4",
+      "posterFile": null,
+      "mime": "video/mp4",
+      "sha256": "b7f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+      "width": 1080,
+      "height": 1920,
+      "sizeBytes": 8388608,
+      "durationMs": 12000,
+      "importedAt": "2026-12-07T03:00:00+08:00",
+      "uriRef": null
+    }
+  ],
+  "render": {
+    "fit": "CENTER_CROP",
+    "cropLeft": 0.0,
+    "cropTop": 0.0,
+    "cropRight": 1.0,
+    "cropBottom": 1.0,
+    "parallaxFactor": 0.08,
+    "scrim": 0.0,
+    "quality": "BALANCED",
+    "glassProfile": "AUTO"
+  },
+  "playback": {
+    "mode": "LIVE",
+    "fps": 24,
+    "muted": true,
+    "loop": true
+  },
+  "samplePolicy": "SAMPLE_1FPS",
+  "playbackGate": {
+    "apiOk": true,
+    "decodeOk": true,
+    "powerOk": true,
+    "visible": true,
+    "userOptIn": true
+  },
+  "playlist": {
+    "enabled": false,
+    "mode": "INTERVAL",
+    "ids": [],
+    "intervalMin": 60,
+    "byTimeOfDay": []
+  },
+  "interaction": {
+    "enabled": true,
+    "kinds": ["TOUCH", "TIME_OF_DAY", "POWER_STATE"],
+    "gyroUserOptIn": false
+  },
+  "package": {
+    "format": "MPKG",
+    "sourceSha256": "11f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+    "dir": "backgrounds/packages/11f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff",
+    "entryCount": 3,
+    "unpackedBytes": 8388608,
+    "maxRatio": 2,
+    "sceneFile": "backgrounds/packages/11f3c2a1d4e5f60718293a4b5c6d7e8f90112233445566778899aabbccddeeff/scenes/scene.json"
+  },
+  "systemWallpaper": {
+    "appliedAt": null,
+    "flags": [],
+    "lastResult": null
+  }
+}

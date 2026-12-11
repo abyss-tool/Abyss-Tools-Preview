@@ -8,7 +8,7 @@
 | 规格编号 | `N-ICON-001` |
 | 所属域 | 新增能力 |
 | 承载形态 | 新增能力 |
-| 当前状态 | 已实现（v0.10.23 · medium 自动切换 + 隐匿模式 + 深链恢复） |
+| 当前状态 | 已实现（v0.10.23 · 隐匿模式 + 深链恢复；2026-12-08 C-09 恢复闸门加固；2026-12-10 medium 自动切换随 N-ICON-002 下线） |
 | 优先级 / 里程碑 | P3 / M4（提前落地） |
 | 组织与基线 | abyss-tool 组织 19 仓库克隆研究；v0.9.5 / versionCode 28 |
 | 标签 | Phase 4 · ActivityAlias |
@@ -32,6 +32,7 @@ Phase 4：通过 activity-alias 切换宿主自身启动图标与名称，支持
 | FR-002 | 切换需二次确认并提示「桌面图标可能短暂消失/重排」。 |
 | FR-003 | 切换后返回栈与数据不受影响。 |
 | FR-004 | 一键恢复默认 alias，失败时透传系统错误。 |
+| FR-005 | 深链恢复入口（C-09）：未隐匿时深链为 NO-OP（人话提示，不动图标档位）；已隐匿时恢复必须经用户确认页（SEC-010 高危动作确认）—— exported + BROWSABLE 意味着任意第三方 App 可拉起，闸门决策纯 JVM 可测（`RestoreGatePolicy`）。 |
 
 > 纪律：每条 FR 必须至少被一条 AC 或一个自动化用例覆盖；下表 AC 为关键验收条件，完整覆盖关系由 `QA-008 需求追溯矩阵` 与 spec-lint 登记校验。需求变更需同步更新本文件与对应的测试夹具（`src/test/resources` 为通道契约镜像）。
 
@@ -55,6 +56,7 @@ Phase 4：通过 activity-alias 切换宿主自身启动图标与名称，支持
 | 编号 | 验收条件 |
 |---|---|
 | AC-001 | 切换后桌面图标与标签变更，重启后保持。 |
+| AC-002 | 第三方 App 发 `abyss://restore`：未隐匿 → 提示后结束、图标档位不变；已隐匿 → 仅弹确认页，用户点「取消」不恢复。 |
 
 > 验收方法：纯 JVM 单测（`./gradlew test`）/ CI 门禁脚本 / 真机回归清单（Android 15 与 16 各一台）/ 通道清单校验，按单元性质择一或组合。
 
@@ -75,4 +77,6 @@ Phase 4：通过 activity-alias 切换宿主自身启动图标与名称，支持
 | 0.1 | 2026-11-21 | 基于 abyss-tool 组织 19 仓库克隆研究创建；对齐 v0.9.5 基线。 |
 | 0.2 | 2026-11-28 | v0.10.2：FEAT-036 图标三选一被 `FEAT-040` 采纳为伪装 low 模式（零授权）骨架；场景化自动切换（medium，经 `AbyssAccessibilityService` 前台包名感知）与隐藏图标恢复入口仍待实现。 |
 
+| 1.1 | 2026-12-08 | C-09 深链恢复加固：新增 FR-005 恢复闸门（`RestoreGatePolicy` 纯 JVM 决策 + 3 例单测）—— 未隐匿 NO-OP（不再重置用户已选档位）、已隐匿必须用户确认（SEC-010，防第三方静默去隐匿化）；确认页换半透明主题；审计留痕细化（拉起/取消/确认/失败四态）。 |
 | 1.0 | 2026-11-29 | v0.10.23：完成收口 —— **medium 场景化自动切换**（`IconDisguisePolicy` 纯 JVM 判定 + `IconAutoSwitch` 防抖引擎接线 `AbyssAccessibilityService` 前台包名事件；触发包名解析 fail-closed + round-trip 单测 10 例）+ **隐匿模式**（`LauncherIconGateway.hide()/currentHidden()/restore()`，全部别名 DISABLED）+ **深链恢复入口**（`RestoreAliasActivity`，`abyss://restore` BROWSABLE，恢复默认档 + Toast 回执 + 诊断留痕）。FR-002 裁决：五档常规切换维持 FEAT-036 的立即应用 + Snackbar 预期管理（低风险动作不设对话框，SEC-010 分级纪律）；隐匿（不可逆面）双确认 + 恢复链接先行告知。 |
+| 1.2 | 2026-12-10 | medium 场景化自动切换随 N-ICON-002 产品裁决下线：`IconDisguisePolicy` / `IconAutoSwitch` / 触发包名设置 UI / `icon_auto_switch_*` 三键位删除，`UsageStatsForegroundSensor` 转拉取式（遥测消费）；隐匿模式 / 深链恢复 / `RestoreGatePolicy` 闸门（FR-005）全部保留。本条目为历史行为存档。 |

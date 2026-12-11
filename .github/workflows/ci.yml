@@ -18,7 +18,7 @@ concurrency:
 jobs:
   # ── 构建 + 单元测试 ────────────────────────────────────────────────────
   # 本仓库不做本地编译：全部编译验证走 GitHub Actions（ubuntu-latest 自带
-  # Android SDK cmdline-tools，Gradle 8.14 wrapper 自动拉取发行版）。
+  # Android SDK cmdline-tools，Gradle 9.3.1 wrapper 自动拉取发行版）。
   # debug + release 双变体：release 签名材料经 secrets 注入（主仓推送
   # 恒有 → CI 绿即代表可发布）；fork PR 无 secrets 时 release 降级为
   # 未签名产物（编译门禁照常，发布门禁由 release.yml 指纹校验兜底）。
@@ -191,24 +191,61 @@ jobs:
       #    原四个内联步骤（validate_manifests / spec_lint / ui_text_budget /
       #    release-notes 逐文件循环）收敛进 tools/local_gate.sh --jvm ——
       #    本地贡献者跑同一脚本得到同一结果；脚本内容：
-      #      [1/8] validate_manifests.py  通道夹具 schema + 版本单一事实源
-      #      [2/8] validate_appinfo.py    CORE-002 FR-005 AppInfo ↔ gradle ↔ README
-      #      [3/8] spec_lint.py           N-ENG-008 规格登记完整性
-      #      [4/8] ui_text_budget.py      UI-001 文案预算
-      #      [5/8] validate_release_notes.py --markdown  N-ENG-010 逐文件
-      #      [6/8] 语言门禁（N-LANG-001 §3.3）lang_budget.py（Kotlin ≥80% /
+      #      [1/17] validate_manifests.py  通道夹具 schema + 版本单一事实源
+      #      [2/17] validate_appinfo.py    CORE-002 FR-005 AppInfo ↔ gradle ↔ README
+      #      [3/17] spec_lint.py           N-ENG-008 规格登记完整性
+      #      [4/17] ui_text_budget.py      UI-001 文案预算
+      #      [5/17] validate_release_notes.py --markdown  N-ENG-010 逐文件
+      #      [6/17] 语言门禁（N-LANG-001 §3.3）lang_budget.py（Kotlin ≥80% /
       #            Java ≤8% / C++ ≤6% / Lua ≤4% / Shell ≤2% / Python ≤5% +
       #            §3.1 目录白名单）+ validate_shell_templates.py（占位符 /
       #            元字符 / templates.json / shellcheck）+ validate_lua.py
       #            （块配对 + 禁用库）；三者均先跑 --self-test，防止空跑失灵
-      #      [7/8] 门禁自测基线：循环所有实现 --self-test 的门禁脚本（含本轮
+      #      [7/17] 门禁自测基线：循环所有实现 --self-test 的门禁脚本（含本轮
       #            为 validate_manifests / spec_lint / ui_text_budget /
       #            release-notes 补上的自测），坏输入夹具必须被拒 —— 把「人工
       #            深挖才发现门禁脚本自身有缺陷」变成 CI 自动发现
-      #      [8/9] landmark_check.py   N-ENG-011 地标完整性：已合入的功能入口
+      #      [8/17] landmark_check.py   N-ENG-011 地标完整性：已合入的功能入口
       #            必须仍在代码里（#102 被 #114 静默回退的事故守卫）
+      #      [9/17] verified_action_guard.py  SHL-009 + N-ACC-001 V4 静态门禁：
+      #            VerifiedAction 必须带 verify/rollback（拦 verify = { true }
+      #            假动作）+ 禁空 catch/空 onFailure + 禁 Composable 直调
+      #            Shizuku + 无障碍滥用红线（dispatchGesture / performAction /
+      #            isAccessibilityTool=true，Play 政策红线防回潮）
+      #      [10/17] ui_token_lint.py  M3E 改版 §10：业务页硬编码 token 门禁
+      #            （Color(0x / RoundedCornerShape(数字 / tween( / spring(，
+      #            白名单 tools/ui_token_whitelist.txt fail-closed 登记；
+      #            DC-020 起分页路径 /ui/paging/** 加扫 T3c/T3d ——
+      #            ValueAnimator.ofFloat 字面量 / setDuration 硬编码时长，
+      #            例外须带过期版本，过期行报错）
+      #      [11/17] ui_state_matrix.py  M3E 改版 §10：四态控件四通道完备性
+      #            门禁（EffectBadge 颜色/图标/形状/文案矩阵，D-2 红线）
+      #      [12/17] ui_contrast_lint.py  ARC-013 §7.2 / N-UI-001 D-03：已适配
+      #            功能域 Text 显式取色门禁（组件托管容器豁免；白名单
+      #            tools/ui_contrast_whitelist.txt fail-closed 登记）
+      #      [13/17] dcl_guard.py  N-DCL-001 FR-007：DexClassLoader/PathClassLoader
+      #            构造点五类坏写法红线（归口 core:plugin / 摘要+签名证据 /
+      #            内部存储断言 / 禁外部存储与远程 dex —— N-PLG-001 前置防线）
+      #      [14/17] policy_contract_test.py  N-SCR-001 / N-POL-001 / N-SCN-001 /
+      #            N-VIZ-001 新契约夹具校验（DC-015/016/017/018 镜像 + 坏输入
+      #            自测 + 遥测零网络静态断言）
+      #      [15/17] validate_patch_channel.py  N-UPD-004 差分链契约门禁
+      #            （摘要 64hex / chunk 成对 / 链无环 / 聚合窗口≤8 / 体积比
+      #            ≤0.25 + 坏输入自测）
+      #      [16/17] validate_blur_reference.py  DC-019 参考图标定常量门禁
+      #            （未标定态诚实 null / 已标定八字段 + 64hex hash 与夹具
+      #            一致 + 坏输入自测；N-WP-007 第七轮 P5）
+      #      [17/17] motion_transition_lint.py  N-ANIM-002 换页动效链路门禁
+      #            （M1 零飞行 sharedBounds / M2 零晃动缩放纵向视差倾斜 /
+      #            M3 转场底色恒定 / M4 参数二次断言 / M5 灰度 flag 解耦；
+      #            P4 起硬失败 —— 任何禁用符号回归即红）
       - name: Local gate (N-ENG-001, python part)
         run: bash tools/local_gate.sh --jvm
+
+      # N-UPD-004 v3（v0.12.20）· 实验全量下线裁决：bench_update.py 更新链
+      # 性能基线仿真（旧链 vs 实验新链）随加速实验链移除 —— 基线对象已不存在，
+      # 断言（弱网分片提速 ≥3× / D_ratio ≤0.25）与产物上传步骤一并下线；
+      # core:update 真实行为由 JVM 单测（UpdateEngineTest 全链用例）钉死。
 
       # ── N-ENG-009 归档仓漂移审计：13 归档仓 GitHub archived 状态 +
       #    plugin.json 快照与 HUB-014 漂移台账逐仓一致性（fail-closed；
@@ -219,7 +256,7 @@ jobs:
         run: python3 tools/audit_archived_repos.py
 
   # ── 预览模块（N-FPV-008）：编译 + 纯 JVM 单测 + 四项门禁 ─────────────
-  # 与 tools/local_gate.sh --jvm 第 9 步同源：离线边界 / 纯 JVM 边界 /
+  # 与 tools/local_gate.sh --jvm 第 18 步同源：离线边界 / 纯 JVM 边界 /
   # 渲染器注册表 / 文案资源。编译验证只在 GitHub Actions 上做（AGENTS.md
   # 纪律：本仓库不做本地编译门禁）。
   preview:

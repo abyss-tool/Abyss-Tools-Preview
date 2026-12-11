@@ -10,10 +10,15 @@ import java.io.IOException
 /**
  * 已验签通道 HTTP 传输装饰器（N-SEC-001）。
  *
- * 行为：拉取任意通道清单（JSON）时，自动并行拉取同名 `.minisig` 签名文件，
+ * 行为：拉取任意通道清单（JSON）时，自动拉取同名 `.minisig` 签名文件，
  * **先验签再返回原文**。签名校验失败直接抛
  * [SignatureVerificationException]（fail-closed），上层折叠为
  * UiState.Error 并人话展示。
+ *
+ * KDoc 漂移收口（N-UPD-004 §2.3）：本装饰器为**单份严格串行**实现 ——
+ * 先清单后签名（两者各自走原始字节路径），多份清单由调用方逐份
+ * 拉取。N-UPD-004 v3（v0.12.20）· 实验下线裁决：批量并发验签
+ * （getSignedBatch）随 batch 实验链移除，行为回退 v0.11.49 基线。
  *
  * 设计原则：
  *  - 不改变 [HttpTransport] 的接口语义：对调用方而言 [getSigned] 仍是返回

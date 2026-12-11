@@ -158,6 +158,8 @@ internal fun ThresholdBoostCard(
                     text = "阈值覆盖（改门限表）",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "5G NR SSRSRP 门限 [-110,-90,-80,-65] → [-115,-105,-95,-85]，状态栏按新门限重算格数（锁屏与快捷面板同样生效）",
@@ -186,6 +188,8 @@ internal fun ThresholdBoostCard(
                 Text(
                     text = "重启后自动重放",
                     style = MaterialTheme.typography.bodyMedium,
+                    // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = followStartupGuide,

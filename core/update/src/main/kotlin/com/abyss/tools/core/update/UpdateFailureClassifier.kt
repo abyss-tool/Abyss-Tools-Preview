@@ -23,6 +23,10 @@ enum class UpdateFailureReason(
     HTTP_REDIRECT_TO_UNTRUSTED_HOST("服务器重定向到不可信域名，已拦截", false, "network"),
     MIRROR_ALL_UNREACHABLE("所有镜像均不可达，请稍后再试", true, "network"),
 
+    // N-UPD-004 v3（v0.12.20）· 实验下线裁决：SLOW_LINK / CHUNK_VERIFY_FAILED /
+    // RESUME_STALE 三类原因随限速探测 / 条件分片 / 断点内容身份实验链移除，
+    // 相关失败回归 NETWORK_* / CHECKSUM_MISMATCH / PART_FILE_CORRUPTED 既有映射。
+
     SIGNATURE_MISSING("更新文件缺少数字签名，已拒绝安装", false, "security"),
     SIGNATURE_VERIFICATION_FAILED("签名校验失败，文件可能被篡改", false, "security"),
     CHECKSUM_MISMATCH("文件哈希校验不匹配，下载已损坏，请切换网络重试", true, "security"),

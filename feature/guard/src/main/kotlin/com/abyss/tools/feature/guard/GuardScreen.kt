@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.abyss.tools.core.common.virus.VirusAuditLog
 import com.abyss.tools.core.common.virus.Verdict
+import com.abyss.tools.core.designsystem.component.AbyssWavyProgress
 import com.abyss.tools.core.designsystem.component.ChipTone
 import com.abyss.tools.core.designsystem.component.SectionHeader
 import com.abyss.tools.core.designsystem.component.StatusChip
@@ -274,6 +275,8 @@ fun GuardScreen(
                 Text(
                     text = "连击次数：${settings.triggerClicks} 下",
                     style = MaterialTheme.typography.bodyMedium,
+                    // N-UI-002 FR-003：参数行显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Slider(
                     value = settings.triggerClicks.toFloat(),
@@ -284,6 +287,8 @@ fun GuardScreen(
                 Text(
                     text = "识别时间窗：${settings.triggerWindowMs} 毫秒",
                     style = MaterialTheme.typography.bodyMedium,
+                    // N-UI-002 FR-003：参数行显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Slider(
                     value = settings.triggerWindowMs.toFloat(),
@@ -319,6 +324,8 @@ fun GuardScreen(
                     text = "触发后默认动作",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.size(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -359,6 +366,8 @@ fun GuardScreen(
                     text = "自保护档位",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.size(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -457,7 +466,8 @@ fun GuardScreen(
                 }
                 if (deepBusy) {
                     Spacer(Modifier.size(8.dp))
-                    LinearProgressIndicator(
+                    // U2（M3E 改版 §5）：全盘哈希长任务 → 波浪进度
+                    AbyssWavyProgress(
                         progress = { deepProgress },
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -534,6 +544,8 @@ private fun FindingCard(
                     text = finding.packageName,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = finding.signals.joinToString(" · ") { it.label },
@@ -584,6 +596,8 @@ private fun DeepFindingCard(
                     text = finding.packageName,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "SHA-256 ${finding.sha256.take(12)}… · ${formatBytes(finding.apkSizeBytes)}",

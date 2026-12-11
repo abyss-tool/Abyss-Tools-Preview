@@ -28,6 +28,11 @@ B-05 收口（2026-11-27）：
     （版本号从文件名提取），CI 不再因缺 latest.md 双跳过；
   - 校验逻辑抽到 notes_gate.py 与 publish_release.py 共用同一入口
     （发布侧 fail-closed：notes 不合格 → 拒绝发布，而非发布后补审）。
+
+C-01 收口（2026-12-08）：
+  - --cross-version 模式：扫描目录内全部 v*.md，同一 PR 归属引用
+    （行尾 `(#N)` / 全角 `（#N）`，即提交主题的归属后缀）只允许出现
+    在一份说明里 —— 跨版本重复直接红灯（旧聚合窗口污染的回归守卫）。
 """
 
 from __future__ import annotations
@@ -61,6 +66,11 @@ MERGE_NOISE_PATTERNS = [
 
 # 行首装饰：'## ' / '- ' / '1. ' / '> '，可叠加（如 '> - '）。
 LINE_PREFIX = re.compile(r"^\s*(?:#{1,6}\s+|[-*+]\s+|\d+[.)]\s+|>\s+)*")
+
+# C-01 跨版本归属断言：行尾 PR 引用（提交主题的归属后缀）。半角/全角括号
+# 都认；只认行尾形态 —— 正文里的「回退 #150」「(issue #116)」「(CI #427
+# 实证)」是对别的对象的提及，不是本行要点的归属 PR，不计入。
+TRAILING_PR_REF = re.compile(r"[（(]#(\d+)[)）]\s*$")
 
 # B-05 精确化：只识别「声明形态」—— 原列表含裸 "不兼容"/"⚠"，
 # 描述性句子（如「防止静默拉到不兼容清单」「权限面板标注 ⚠ 会上传数据」）
@@ -211,6 +221,34 @@ def load_notes_from_markdown(path: Path) -> tuple[str, str]:
     return path.read_text(encoding="utf-8"), m.group(1)
 
 
+def cross_version_check(dir_path: Path) -> None:
+    """C-01：同一 PR 归属引用只允许出现在首次发布版本的说明里。
+
+    根因：旧聚合窗口固定取最近 50 条提交（gen_release_note 已修），同一
+    PR 重复写进连续多版说明 —— 实测 v0.11.51 列了 #158–#167 十条旧 PR，
+    而它真正随本版发布的只有一条直推提交。本断言保证窗口再污染时当场
+    红灯，而不是把旧 PR 重复推给每版的更新日志读者。
+    """
+    files = sorted(dir_path.glob("v*.md"))
+    if not files:
+        fail(f"目录内没有任何 v*.md：{dir_path}")
+    owner: dict[str, str] = {}
+    for f in files:
+        for no, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            m = TRAILING_PR_REF.search(line.rstrip())
+            if not m:
+                continue
+            pr = m.group(1)
+            if pr in owner and owner[pr] != f.name:
+                fail(
+                    f"PR #{pr} 的归属引用同时出现在 {owner[pr]} 与 {f.name}"
+                    f"（{f.name} 第 {no} 行）—— 每个 PR 只归属其首次发布"
+                    f"版本的说明（C-01 / N-ENG-010）"
+                )
+            owner.setdefault(pr, f.name)
+    print(f"✓ 跨版本归属断言通过：{len(files)} 份说明 / {len(owner)} 个 PR 引用无跨文件重复")
+
+
 def self_test() -> int:
     """门禁自身回归自检（--self-test）：一组「必须被拒」的坏输入夹具。
 
@@ -264,6 +302,43 @@ def self_test() -> int:
     )
     check("合法发布说明不许误报", code == 0, f"→ code={code} {out!r}")
 
+    # C-01：跨版本归属断言 —— 同一 PR 引用在两份说明里必须被拒；
+    # 行内提及（非行尾归属）与全角括号各验一例。
+    import tempfile
+
+    def run_cross(files: dict[str, str]) -> tuple[int, str]:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            for name, text in files.items():
+                (d / name).write_text(text, encoding="utf-8")
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
+                    cross_version_check(d)
+                return 0, buf.getvalue()
+            except SystemExit as e:
+                return (e.code if isinstance(e.code, int) else 1), buf.getvalue()
+
+    code, out = run_cross({
+        "v0.0.1.md": "# v0.0.1 发布要点\n\n- 修复某问题 (#101)\n- 新增某功能说明文案\n- 优化某流程说明文案\n",
+        "v0.0.2.md": "# v0.0.2 发布要点\n\n- 窗口污染把旧 PR 带进来 (#101)\n- 新增另一个功能说明\n- 优化另一个流程说明\n",
+    })
+    check(
+        "跨版本重复 PR 必须被拒并点名两份文件",
+        code == 1 and "v0.0.1.md" in out and "v0.0.2.md" in out and "#101" in out,
+        f"→ code={code} {out!r}",
+    )
+
+    code, out = run_cross({
+        "v0.0.1.md": "# v0.0.1 发布要点\n\n- 撤销某功能（回退 #90） (#91)\n- 新增某功能说明文案\n- 优化某流程说明文案\n",
+        "v0.0.2.md": "# v0.0.2 发布要点\n\n- 新功能先行（大字 + 徽章）（#141）\n- 另一条要点说明文案\n- 第三条要点说明文案\n",
+    })
+    check(
+        "行内提及/全角括号不误报（归属只认行尾后缀）",
+        code == 0,
+        f"→ code={code} {out!r}",
+    )
+
     if failed:
         print(f"[self-test] ✗ {failed} 例不符 —— 发布说明门禁回归失败", file=sys.stderr)
         return 1
@@ -287,6 +362,15 @@ def main(argv: list[str]) -> int:
             fail(f"文件不存在: {path}")
         notes, version = load_notes_from_markdown(path)
         validate(notes, version)
+        return 0
+    if "--cross-version" in argv:
+        idx = argv.index("--cross-version")
+        if idx + 1 >= len(argv):
+            fail("--cross-version 需要一个目录参数（如 docs/release-notes）")
+        path = Path(argv[idx + 1])
+        if not path.is_dir():
+            fail(f"目录不存在: {path}")
+        cross_version_check(path)
         return 0
     path = Path(argv[1])
     if not path.exists():

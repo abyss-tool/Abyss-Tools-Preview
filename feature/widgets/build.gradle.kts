@@ -11,13 +11,12 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 //  - RemoteViews 位图绘制部分由真机肉眼验收，不进单测。
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.abyss.tools.feature.widgets"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

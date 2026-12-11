@@ -1,14 +1,14 @@
 # N-UPD-001 · vcdiff 二进制增量合成
 
 > 深渊工具 Abyss Tools · 软件规格说明书（新增能力）  
-> 状态：**规划中 · 待实现** ｜ 优先级：**P1** ｜ 里程碑：**M2** ｜ 承载形态：**新增能力** ｜ 基线：**v0.9.5 / versionCode 28** ｜ 编制日期：**2026-11-21**
+> 状态：**已实现（v0.12 · 端到端接通：发布侧 make_vcdiff.py 生成真实差分 + 客户端直达/聚合优先 —— N-UPD-004 承接落地）** ｜ 优先级：**P1** ｜ 里程碑：**M2** ｜ 承载形态：**新增能力** ｜ 基线：**v0.9.5 / versionCode 28** ｜ 编制日期：**2026-11-21**
 
 | 项 | 值 |
 | --- | --- |
 | 规格编号 | `N-UPD-001` |
 | 所属域 | 新增能力 |
 | 承载形态 | 新增能力 |
-| 当前状态 | 规划中 · 待实现 |
+| 当前状态 | 内核已有、端到端通道未接通（vcdiff 解码 / 应用 / 单测在仓，`patches.json` 为空数组；按方案 D-1 漂移修正定性，FR/AC 本体不变） |
 | 优先级 / 里程碑 | P1 / M2 |
 | 组织与基线 | abyss-tool 组织 19 仓库克隆研究；v0.9.5 / versionCode 28 |
 | 标签 | 增量更新 · vcdiff |
@@ -17,12 +17,15 @@
 
 把 patches.json 长期为空数组的缺口补上：vcdiff 增量包生成 → 客户端合成 → 覆盖安装，减少约 14MB 整包下载。
 
-## 2. 现状锚点（克隆研究实测）
+## 2. 现状锚点
 
-- `Abyss-Tools-Release/patches.json`
-- `Abyss-Tools/docs/UPDATE_CHANNEL.md`
+按方案 D-1 漂移修正实测（v0.11.39 快照）：
 
-> 研究口径：2026-11-21 对 `github.com/abyss-tool` 组织下 19 个公开仓库（主仓 / 发布仓 / 插件中心 / 13 归档插件仓 / 3 引擎级插件仓）全量拉取，共 511 个文件；主仓 296 个文件、约 22 个 feature 模块。
+- 主仓 `core/update/.../VcdiffDecoder.kt` / `VcdiffPatchApplier.kt` 及 `VcdiffDecoderTest` / `VcdiffPatchApplierTest` 均在仓（内核已有）；
+- `Abyss-Tools-Release/patches.json`：`patches: []`、`latestTag v0.11.39`（端到端通道未接通）；
+- `Abyss-Tools-Release/HOT_UPDATE.md` vcdiff 状态表与本定性对齐（D-1 漂移修正）。
+
+> 历史锚点：初版基于 abyss-tool 组织 19 仓库克隆研究创建（`Abyss-Tools-Release/patches.json` 与 `docs/UPDATE_CHANNEL.md`），对齐 v0.9.5 基线。
 
 ## 3. 功能需求
 
@@ -76,4 +79,7 @@
 | 版本 | 日期 | 说明 |
 |---|---|---|
 | 0.1 | 2026-11-21 | 基于 abyss-tool 组织 19 仓库克隆研究创建；对齐 v0.9.5 基线。 |
+| 0.2 | 2026-12-07 | 状态按方案 D-1 修正定性：内核已有（VcdiffDecoder / VcdiffPatchApplier 及两测试在仓）、端到端通道未接通（`patches.json` 空）；不改 FR / AC 本体，接通归 M3/M4 衔接期。 |
 
+
+| 0.3 | 2026-12-07 | N-UPD-004 承接端到端接通：发布侧 xdelta3 差分（VcdiffDecoderTest 夹具同工艺）+ version.json.patch 真实对象 + patches.json 直达/聚合窗口 + 客户端 §5.8 优先级决策。 |

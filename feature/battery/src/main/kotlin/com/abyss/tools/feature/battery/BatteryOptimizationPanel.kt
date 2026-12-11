@@ -163,6 +163,8 @@ private fun DozeStatusCard(
                 text = "深度待机",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onReload, enabled = !busy) { Text("刷新") }
@@ -188,6 +190,8 @@ private fun DozeStatusCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：状态大字显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (dozeState.isDeepIdle) {
                     LabeledStatusChip(text = "已深睡", tone = ChipTone.OK)
@@ -238,6 +242,8 @@ private fun WhitelistCard(
                 text = "免待机白名单",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             AssistChip(onClick = onAdd, label = { Text("加入应用") })
@@ -303,6 +309,8 @@ private fun WhitelistRow(
             Text(
                 text = entry.packageName,
                 style = MaterialTheme.typography.bodyMedium,
+                // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -344,6 +352,8 @@ private fun StandbyBucketCard(
             text = "应用待机桶",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(6.dp))
         OutlinedTextField(
@@ -370,6 +380,8 @@ private fun StandbyBucketCard(
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：读回值显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(8.dp))
         Row(
@@ -424,6 +436,8 @@ private fun OptimizationTipsCard(
             text = "优化建议",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(6.dp))
         tips.forEach { tip ->
@@ -453,6 +467,8 @@ private fun OptimizationTipsCard(
                         text = tip.title,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
+                        // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
                         text = tip.detail,
@@ -481,6 +497,8 @@ private fun AppPickerSheet(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：弹层标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.size(10.dp))
             OutlinedTextField(
@@ -525,6 +543,8 @@ private fun AppPickerSheet(
                                 Text(
                                     text = entry.label,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                                    color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 Text(
                                     text = entry.packageName,

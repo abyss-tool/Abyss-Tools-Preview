@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 统一 FileProvider 路径映射（authority = com.abyss.tools.fileprovider）：
      · 应用管理器 —— 提取的 APK 导出目录（外部专属目录优先，内部兜底）
-     · 二维码工坊 —— 生成的 PNG 分享缓存目录 -->
+     · 二维码工坊 —— 生成的 PNG 分享缓存目录
+     · 多线程下载器 —— 成品下载文件（N-DL-001，分享 / 打开） -->
 <paths>
     <!-- 应用管理器：getExternalFilesDir(null)/extracted/ -->
     <external-files-path
@@ -15,4 +16,16 @@
     <cache-path
         name="qrcraft_share"
         path="qr-craft/share/" />
+    <!-- 诊断中心（U3 收口，M3E 改版 §5）：导出日志分享缓存目录 -->
+    <cache-path
+        name="diag_share"
+        path="diag/share/" />
+    <!-- N-DL-001 多线程下载器：成品文件分享 / 打开
+         （getExternalFilesDir(null)/downloads/，内部存储兑底同名目录） -->
+    <external-files-path
+        name="downloads"
+        path="downloads/" />
+    <files-path
+        name="downloads_internal"
+        path="downloads/" />
 </paths>

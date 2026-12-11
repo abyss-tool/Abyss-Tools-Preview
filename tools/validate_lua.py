@@ -12,6 +12,11 @@ Lua 在本仓只承担「受限策略脚本」：蓝图守卫 / 病毒拦截规�
   2. 禁用库：`os.execute|os.exit|os.remove|os.rename|os.tmpname` / `io.*` /
      `package.loadlib` / `debug.*` / `require` / 动态加载（`load` `loadstring`
      `dofile` `loadfile`）—— 与 N-LANG-004「沙箱红线」逐条对齐。
+     同时拒收**下标形式**（`os["execute"]`、`_G["require"]`、`_ENV["os"]`、
+     `io["open"]`、`setfenv`/`getfenv`）：Lua 里 `t.k` 与 `t["k"]` 等价，
+     只按名字匹配等于把红线留给「换个方括号」。运行时拼接字符串再取下标
+     （`("o".."s")["execute"]`）静态不可判 —— 真实边界仍是运行期沙箱
+     （指令数 / 内存 / 超时三重上限），本门禁只负责把「显式形态」全挡住。
 
 不做的事（诚实边界）：本脚本不是 Lua 解释器，不做完整语法分析（表达式类型、
 运算符优先级等交给 LuaJ 加载期）；运行时指令数 / 内存 / 超时三重上限属沙箱实现，
@@ -48,6 +53,17 @@ BANNED_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bdebug\s*\."), "debug 库（可越狱）"),
     (re.compile(r"\brequire\s*[\(\"']"), "require（任意模块加载）"),
     (re.compile(r"\b(?:load|loadstring|dofile|loadfile)\s*\("), "动态代码加载"),
+    # 下标形式：`os["execute"]` 与 `os.execute` 在 Lua 里完全等价，但字符串被
+    # 词法置空后，上方的 `os\.<name>` 名称匹配看不到 `execute` —— 只按名字拦
+    # 等于把红线留给「换个方括号」。此处按下标访问整体拒收（这些库的正常用法
+    # 不需要下标）。
+    (re.compile(r"\bos\s*\["), "os 库下标访问（可绕过 os.* 名称检查）"),
+    (re.compile(r"\bio\s*\["), "io 库下标访问（可绕过 io.* 名称检查）"),
+    (re.compile(r"\bpackage\s*\["), "package 库下标访问"),
+    (re.compile(r"\bdebug\s*\["), "debug 库下标访问"),
+    (re.compile(r"\b_G\s*[\.\[]"), "_G 动态取全局（可绕过全部名称检查）"),
+    (re.compile(r"\b_ENV\s*[\.\[]"), "_ENV 动态取环境（可绕过全部名称检查）"),
+    (re.compile(r"\b(?:set|get)fenv\s*\("), "fenv 操作（可改写函数环境，越狱静态沙箱）"),
 )
 
 
@@ -222,6 +238,14 @@ def self_test() -> int:
         ("local m = require('evil')", False, "require"),
         ("debug.getinfo(1)", False, "debug 库"),
         ("local f = loadstring(payload)", False, "动态加载"),
+        ('os["execute"]("rm -rf /data")', False, "os 下标访问（绕过 os.execute 名称检查）"),
+        ("local f = os['remove']", False, "os 单引号下标访问"),
+        ('_G["require"]("evil")', False, "_G 动态取全局"),
+        ('local e = _ENV["os"]', False, "_ENV 动态取环境"),
+        ('io["open"]("/etc/passwd")', False, "io 下标访问"),
+        ("setfenv(1, {})", False, "fenv 改写"),
+        ("local t = os.time()", True, "os.time 不在红线内"),
+        ('local s = "os.execute"', True, "字符串里的 API 名不误报"),
         ("if x then return 1 end end", False, "多余 end"),
         ("until x", False, "孤立 until"),
     ]

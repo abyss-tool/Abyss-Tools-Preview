@@ -158,6 +158,43 @@ jobs:
           ls -la "$APK"
           sha256sum "$APK"
 
+      # ── N-UPD-004（v0.12）：vcdiff 差分生成（tag 发布路径与 auto-release 同源）
+      # 失败/不划算 → exit 3（continue-on-error 吸收）→ 整包发布照常。
+      - name: Generate vcdiff delta patch (N-UPD-004)
+        if: steps.version.outputs.skip != 'true'
+        id: delta
+        continue-on-error: true
+        env:
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xdelta3
+          CHANNEL_JSON=$(curl -fsSL --max-time 30 \
+            -H "Authorization: Bearer $RELEASE_TOKEN" \
+            -H "Accept: application/vnd.github.raw" \
+            "https://api.github.com/repos/abyss-tool/Abyss-Tools-Release/contents/version.json?ref=main" || echo '')
+          PREV_TAG=$(echo "$CHANNEL_JSON" | jq -r '.tag // empty')
+          PREV_SHA=$(echo "$CHANNEL_JSON" | jq -r '.download.sha256 // empty')
+          if [ -z "$PREV_TAG" ] || [ -z "$PREV_SHA" ]; then
+            echo "::warning::通道无上一版基线（首次发布？）—— 跳过差分，整包发布"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 3
+          fi
+          mkdir -p "$RUNNER_TEMP/abyss-delta"
+          if python3 tools/make_vcdiff.py \
+              --target "${{ steps.apk.outputs.path }}" \
+              --from-tag "$PREV_TAG" \
+              --to-tag "${{ steps.version.outputs.tag }}" \
+              --base-sha256 "$PREV_SHA" \
+              --out "$RUNNER_TEMP/abyss-delta/patch.vcdiff" \
+              --meta-out "$RUNNER_TEMP/abyss-delta/patch-meta.json"; then
+            echo "patch_file=$RUNNER_TEMP/abyss-delta/patch.vcdiff" >> "$GITHUB_OUTPUT"
+            echo "patch_meta=$RUNNER_TEMP/abyss-delta/patch-meta.json" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::差分生成跳过/失败 —— 整包发布照常"
+            echo "skip=1" >> "$GITHUB_OUTPUT"
+            exit 3
+          fi
+
       # ── N-SEC-001 清单签名材料准备（fail-closed：缺 secret 拒绝发布）──
       # 公钥唯一事实源 = ChannelSignatureVerifier.kt TRUSTED_KEYS，
       # 由 tools/publisher_pubkey.py 提取（禁止 workflow 手工复制防漂移）。
@@ -195,6 +232,13 @@ jobs:
             --seed-file "$SEED_FILE"
             --pubkey-file "$PUBKEY_FILE"
           )
+          # N-UPD-004：差分产物就绪时才传（skip / 失败 → 不传 → 整包发布）
+          if [ -n "${{ steps.delta.outputs.patch_file }}" ] && [ -f "${{ steps.delta.outputs.patch_file }}" ]; then
+            args+=(
+              --patch-file "${{ steps.delta.outputs.patch_file }}"
+              --patch-meta "${{ steps.delta.outputs.patch_meta }}"
+            )
+          fi
           NOTES_INPUT="${{ github.event_name == 'workflow_dispatch' && inputs.notes || '' }}"
           if [ -n "$NOTES_INPUT" ]; then
             IFS=';' read -ra NOTES <<< "$NOTES_INPUT"
@@ -202,10 +246,19 @@ jobs:
               [ -n "$n" ] && args+=(--notes "$n")
             done
           elif [ -f "docs/release-notes/v${{ steps.version.outputs.version_name }}.md" ]; then
-            # tag 发布：发布要点来自 docs/release-notes/v<version>.md（一行一条）
-            while IFS= read -r n; do
-              [ -n "$n" ] && args+=(--notes "$n")
-            done < "docs/release-notes/v${{ steps.version.outputs.version_name }}.md"
+            # tag 发布：发布要点来自 docs/release-notes/v<version>.md。
+            # C-02：只喂要点行（- / * / 数字编号开头）—— H1 标题与生成器
+            # 溯源行是文件结构，不进 changelog notes/title/markdown（与
+            # auto-release.yml 同源同修）。
+            NOTE_LINES=$(grep -E '^[[:space:]]*([-*+]|[0-9]+[.)])[[:space:]]+' \
+              "docs/release-notes/v${{ steps.version.outputs.version_name }}.md" || true)
+            if [ -n "$NOTE_LINES" ]; then
+              while IFS= read -r n; do
+                [ -n "$n" ] && args+=(--notes "$n")
+              done <<< "$NOTE_LINES"
+            else
+              echo "::warning::说明文件无要点行 —— 走 --notes 缺省（发布侧门禁兜底）"
+            fi
           fi
           python3 tools/publish_release.py "${args[@]}"
 

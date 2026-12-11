@@ -11,13 +11,12 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 //     CommandHistory 去重与裁剪），对齐 core:shell 的 ShizukuCommandsTest 形态。
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.abyss.tools.feature.terminal"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26
@@ -43,6 +42,7 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:shell"))
+    implementation(project(":core:linux-runtime"))
 
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

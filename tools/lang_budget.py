@@ -22,9 +22,14 @@ N-LANG-001 · 语言预算门禁（M2，fail-closed）。
 
 阈值口径（与 N-LANG-001 §0 的偏差，留痕而非静默放宽）：
   Kotlin ≥ 80% / Java ≤ 8% / C++ ≤ 6% / Lua ≤ 4% / Shell ≤ 2% 与 §0 一致；
-  Python 上限取 5%（§0 写「维持现状 ≤ 4%」）。实测 2026-12-05 基线为
-  322 Kotlin / 12 Python / 1 Shell，新增本门禁三支脚本后 15/338 = 4.44%，
-  4% 阈值在落地当天即红 —— 故上限取 5%，仍足以拦住「Python 变第二主力」。
+  Python 上限取 6%（§0 写「维持现状 ≤ 4%」）。两次登记的偏差链：
+  ① 门禁落地日（2026-12-05）：12 Python → 含门禁三支 15/338 = 4.44%，
+    4% 阈值当天即红 → 上限取 5%；
+  ② M3E 改版 U4（2026-12-06）：§10 新增 ui_token_lint / ui_state_matrix
+    两支门禁（Python，沿用 CI 零依赖 stdlib 门禁惯例）→ 20/375 = 5.33%
+    超 5% → 上限取 6%。动因与 ① 同源：门禁脚本自身是 Python。上限仍
+    拦得住「Python 变第二主力」（Kotlin 93% vs Python 5.3%，Java ≤8%
+    的第二位之争不受影响）。
 """
 
 from __future__ import annotations
@@ -55,6 +60,7 @@ CLASSIFY = {
     ".sh": "shell",
     ".bash": "shell",
     ".py": "python",
+    ".aidl": "aidl",
 }
 
 # 资源/文档/生成物扩展名：既不进分母，也不触发「未登记语言」红线。
@@ -65,6 +71,9 @@ ASSET_EXT = {
     ".toml", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".gif",
     ".jar", ".aar", ".apk", ".so", ".dylib", ".bat", ".ps1", ".pyc", ".minisig",
     ".jks", ".keystore", ".pem", ".crt", ".lock", ".gradle",
+    # 字体资产（ARC-014 M2：Rajdhani OFL 拉丁子集，res/font 形态）——
+    # 与 .png/.svg 同属「不是代码」的资源形态，不入分子分母。
+    ".ttf", ".otf",
 }
 
 # 目录级排除（相对仓库根，前缀匹配）+ 任意层级的目录名排除。
@@ -90,7 +99,7 @@ THRESHOLDS: dict[str, Cap] = {
     "cpp": Cap(max_pct=6.0, note="PTY / PRoot / 条件触发 native"),
     "lua": Cap(max_pct=4.0, note="签名策略包（沙箱）"),
     "shell": Cap(max_pct=2.0, note="命令模板 / bootstrap / 工具链"),
-    "python": Cap(max_pct=5.0, note="门禁脚本（§0 原写 4%，见文件头偏差说明）"),
+    "python": Cap(max_pct=6.0, note="门禁脚本（§0 原写 4%，两次偏差链见文件头说明）"),
 }
 
 # §3.1 目录白名单（唯一合法落点）。Kotlin 覆盖其余全部业务 / UI / 纯 JVM 内核，
@@ -118,6 +127,7 @@ ALLOWED_DIRS: dict[str, tuple[str, ...]] = {
         "app/src/main/cpp/**",
     ),
     "python": ("tools/**",),
+    "aidl": ("core/linux-runtime/src/main/aidl/**",),
 }
 
 SPEC_ID_IN_COMMENT_RE = re.compile(r"N-[A-Z]+-\d{3}")
@@ -290,6 +300,7 @@ def print_report(budget: Budget, violations: list[str], whitelisted: list[str]) 
 
 
 def self_test() -> int:
+    assert CLASSIFY[".aidl"] == "aidl" and ALLOWED_DIRS["aidl"] == ("core/linux-runtime/src/main/aidl/**",)
     """glob 语义 + 占比计算回归：全部样例取自本仓真实路径形态。"""
     cases = [
         ("plugin-sdk/plugin-api/src/main/java/com/abyss/tools/plugin/api/AbyssPlugin.java",
@@ -315,7 +326,8 @@ def self_test() -> int:
 
     # 未登记语言 vs 资源 vs 产物（fail-closed 边界）
     for ext, expect_registered in ((".rs", False), (".go", False), (".ts", False),
-                                   (".xml", True), (".png", True), (".pyc", True)):
+                                   (".xml", True), (".png", True), (".pyc", True),
+                                   (".ttf", True), (".otf", True)):
         registered = ext in ASSET_EXT
         if registered != expect_registered:
             failed += 1

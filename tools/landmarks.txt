@@ -10,20 +10,276 @@
 #   3. 清单只增不减地膨胀也不行：功能真正下线时同步删条目。
 
 # ── 权限中心（PR #102 / #121；曾被 #114 静默回退一次）──────────────────
-core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/PrivilegeCards.kt :: fun PrivilegeHeroCard( :: 仪表盘档位头卡
-core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/PrivilegeCards.kt :: fun PermissionCenterCard( :: 五类授权集中入口
+# N-UI-003 R06（2026-12）：档位展示下线 = 显式删除 —— fun PrivilegeHeroCard
+# 与 fun PermissionCenterCard 旧件已删（合并为 PermissionManagementCard，
+# 消费点见下方 N-UI-003 段）；档位模型 ARC-011 单一事实源保留不动。
 core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/PrivilegeCards.kt :: fun ShizukuGateNotice( :: 功能页一行中性提示
-feature/dashboard/src/main/kotlin/com/abyss/tools/feature/dashboard/DashboardScreen.kt :: PermissionCenterCard( :: 仪表盘接入权限中心
-feature/dashboard/src/main/kotlin/com/abyss/tools/feature/dashboard/DashboardScreen.kt :: PrivilegeHeroCard( :: 仪表盘接入档位头卡
 feature/shizukukit/src/main/kotlin/com/abyss/tools/feature/shizukukit/ShizukuKitShared.kt :: ShizukuGateNotice( :: 门禁卡收口
 feature/shizukukit/src/main/kotlin/com/abyss/tools/feature/shizukukit/ShizukuKitShared.kt :: KitConsoleStrip( :: 工具箱通道状态带（就绪态；未就绪复用上一行提示）
 feature/navhub/src/main/kotlin/com/abyss/tools/feature/navhub/NavHubScreen.kt :: filterNot { Capability.SHIZUKU_SHELL in it.required } :: 受限模式不得绕过 Shizuku
 app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: filterNot { Capability.SHIZUKU_SHELL in it.required } :: 同上（外壳口径）
+
+# ── N-UI-003 · 首页与底部导航交互改造（2026-12）────────────────────
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/PrivilegeCards.kt :: fun PermissionManagementCard( :: 权限管理单卡（R06 合并档位头卡+权限中心）
+feature/dashboard/src/main/kotlin/com/abyss/tools/feature/dashboard/DashboardScreen.kt :: PermissionManagementCard( :: 仪表盘接入权限管理（R06）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/Motion.kt :: fun Modifier.abyssQuickTransition( :: 小幅快速显隐过渡（R09）
+core/common/src/main/kotlin/com/abyss/tools/core/common/QuickToolsPrefs.kt :: fun normalize( :: 快捷工具偏好归一化（R08）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/PrivilegeChip.kt :: widthIn(min = 128.dp) :: 快捷工具卡最小宽度（§7.4 标题竖排根治）
 
 # ── 档位模型（ARC-011 五档，权限判定单一事实源）────────────────────────
 core/common/src/main/kotlin/com/abyss/tools/core/common/PrivilegeModels.kt :: enum class PrivilegeTier :: 档位枚举
 plugin-sdk/plugin-api/src/main/java/com/abyss/tools/plugin/api/spi/AbyssPlugin.java :: public interface AbyssPlugin :: 插件入口契约（N-LANG-002）
 plugin-sdk/plugin-api/abi/plugin-api.txt :: method com.abyss.tools.plugin.api.spi.AbyssPlugin#onInstalled( :: ABI 快照（N-LANG-002 FR-005）
 
+# ── 生效态断言层（SHL-009 / 方案附录 A，P0）──────────────────────────
+core/shell/src/main/kotlin/com/abyss/tools/core/shell/ActionRunner.kt :: class ActionRunner :: 断言执行器（apply→verify→rollback）
+core/shell/src/main/kotlin/com/abyss/tools/core/shell/VerifiedShellActions.kt :: object VerifiedShellActions :: A.4 断言表代码化
+core/shell/src/main/kotlin/com/abyss/tools/core/shell/VerifiedAction.kt :: sealed interface EffectState :: 四态模型（ProfileOnly 独立成态）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/EffectBadge.kt :: enum class EffectBadgeTone :: 生效态徽章四态
+feature/disguise/src/main/kotlin/com/abyss/tools/feature/disguise/BatterySpoofScreen.kt :: VerifiedShellActions.batterySpoof( :: 电量伪装走读回断言
+tools/local_gate.sh :: verified_action_guard.py :: SHL-009 静态门禁接入 local_gate
+
 # ── 门禁自保：证本地门禁仍包含本守卫 ─────────────────────────────────
 tools/local_gate.sh :: landmark_check.py :: N-ENG-011 接入 local_gate
+# ── N-BG-001~005 · 自定义动态背景与液态玻璃兼容（双平面解耦，2026-12-07）──
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/AnimatedBackgroundLayer.kt :: fun AnimatedBackgroundLayer( :: 可见播放面（采样源 Box 之外全速播放）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/BackdropSnapshotBridge.kt :: fun BackdropSnapshotBridge( :: 玻璃采样面（≤4 次/秒低频快照）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/BackgroundContract.kt :: object BackgroundContract :: DC-014 清单唯一入口
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/MpkgContract.kt :: object MpkgContract :: N-BG-005 解包校验契约
+feature/interactive/src/main/kotlin/com/abyss/tools/feature/interactive/MpkgExtractor.kt :: class MpkgExtractor :: N-BG-005 .mpkg 本地解包器
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/glass/BackgroundGlass.kt :: object AdaptiveGlass :: 玻璃自适应乘性系数（N-BG-002）
+# ── N-ACC-001（v0.12）：无障碍代点下线与 UsageStats 前台感知迁移 ──────────
+app/src/main/kotlin/com/abyss/tools/privilege/UsageStatsForegroundSensor.kt :: object UsageStatsForegroundSensor :: UsageStats 前台感知载体（代点替代）
+app/src/main/kotlin/com/abyss/tools/privilege/AbyssAccessibilityService.kt :: val bound: Boolean :: 无障碍服务兼容期只读残留（tap 已移除）
+core/common/src/main/kotlin/com/abyss/tools/core/common/ToolAccess.kt :: val deprecated: Boolean :: ToolMode 降级标记（FEAT-039 → N-ACC-001）
+
+# ── N-EXP-002（v0.12）：统一会话日志与撤销中心 ──────────────────────────
+core/shell/src/main/kotlin/com/abyss/tools/core/shell/SessionLog.kt :: object SessionLogHub :: ActionRunner 终态全局入账挂点
+core/shell/src/main/kotlin/com/abyss/tools/core/shell/SessionLog.kt :: object RollbackRegistry :: 撤销提供方全局注册表
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/SettingsScreen.kt :: const val SESSION = "session" :: 会话分区入口（撤销中心 UI）
+
+# ── N-SCR-001（v0.12）：签名脚本仓库与沙盒预演 ──────────────────────────
+core/update/src/main/kotlin/com/abyss/tools/core/update/ScriptRepository.kt :: class ScriptRepository :: 先验签再解析的脚本仓库客户端
+core/update/src/main/kotlin/com/abyss/tools/core/update/ScriptScanner.kt :: object ScriptScanner :: 六类静态红线扫描器
+feature/scriptlab/src/main/kotlin/com/abyss/tools/feature/scriptlab/ScriptRepoShared.kt :: fun buildPreview( :: 沙盒预演构建器（纯函数，零网关）
+
+# ── N-POL-001（v0.12）：权限策略模板与差异预览 ──────────────────────────
+feature/syspower/src/main/kotlin/com/abyss/tools/feature/syspower/PolicyTemplate.kt :: object PolicyVerifiedActions :: 策略操作 VerifiedAction 工厂（读回断言）
+feature/syspower/src/main/kotlin/com/abyss/tools/feature/syspower/PolicyTemplatesCard.kt :: internal fun PolicyTemplatesCard( :: 策略模板卡（差异预览 + 撤销接线）
+
+# ── 门禁自保（13/14 步）：新脚本接入 local_gate ────────────────────────
+tools/local_gate.sh :: dcl_guard.py :: N-DCL-001 门禁接入 local_gate [13/14]
+tools/local_gate.sh :: policy_contract_test.py :: N-SCR-001/N-POL-001 契约夹具门禁接入 local_gate [14/14]
+
+# ── N-UPD-004（v0.12）：热补丁下载加速与分发链路 ────────────────────────
+# N-UPD-004 v3（v0.12.20）· 实验全量下线（用户指令：「下载速度还没之前快，
+# 恢复之前的下载方式，实验性内容直接不要了」）：以下九处实验链地标随实验
+# 文件删除显式下线 —— `fun getSignedBatch(`（批量并发验签）、
+# `object FastDownloadPlanner`（条件式分片规划）、`class ChunkedDownloader`
+# （多段 Range 下载）、`object MirrorHealthScoring`（镜像竞速健康分）、
+# `data class ResumeMeta`（断点内容身份）、`object RemoteMirrorIndex`
+#（远端镜像目录 holder）、`object PrefetchScheduler` / `suspend fun prefetchBest(`
+#（WiFi 闲时预热）、`val AUTO: UpdateFastFlags`（加速内置化哨兵）、
+# `def new_chain(`（bench_update 性能基线仿真，文件删除）。
+# 保留：0.4 P0 硬卡死根治链路（见下方 v3 保留段：patchChain 全路径 +
+# downloadAndSynthesizeChain 一次合成到终态）与发布侧差分链
+#（make_vcdiff / publish_release）、差分链契约门禁（validate_patch_channel.py）。
+tools/make_vcdiff.py :: def run_xdelta3_encode( :: vcdiff 差分生成（R1：与 VcdiffDecoderTest 夹具同工艺）
+tools/publish_release.py :: --patch-file :: 差分资产上传 + 聚合补丁窗口（N-UPD-004 发布侧）
+
+# ── N-UPD-004 v3 保留段 · 0.4 P0 硬卡死根治（跨版本补丁链全路径一次合成）──
+core/update/src/main/kotlin/com/abyss/tools/core/update/UpdateChecker.kt :: val patchChain: List<PatchInfo> = emptyList(), :: 补丁链全路径字段（0.4：只装首跳与期望门禁结构性冲突的根治）
+core/update/src/main/kotlin/com/abyss/tools/core/update/UpdateChecker.kt :: private suspend fun resolvePatchChain( :: BFS 全链解析（NB-35 修复 + 全路径返回，回退整包诚实语义）
+core/update/src/main/kotlin/com/abyss/tools/core/update/UpdateManager.kt :: suspend fun downloadAndSynthesizeChain( :: 跨版本补丁链一次合成到终态（0.4 P0 根治：终态复核 + 产物清零）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/SettingsScreen.kt :: expectationFallbackUsed :: 期望违约回退闩（0.4：只允许一次整包回退，绝不循环）
+
+# ── 门禁自保（15/15 步）：新脚本接入 local_gate ────────────────────────
+tools/local_gate.sh :: validate_patch_channel.py :: N-UPD-004 差分链契约门禁接入 local_gate [15/15]
+# N-UPD-004 v3（v0.12.20）：v2 段「下载方案」信息行与 `fastFlags = { UpdateFastFlags.AUTO }`
+# 两处用户侧地标随实验下线显式删除 —— 更新卡信息行与装配侧加速注入已不存在。
+
+# ── N-BG-007 · 动态壁纸导入识别与显示缺陷修复（2026-12-07）────────────
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/BackgroundFileSignature.kt :: object BackgroundFileSignature :: 魔数决策表（N-BG-007 FR-003）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/AssetNormalizer.kt :: object AssetNormalizer :: 资产归一与抽帧分派（FR-007/008）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/AssetNormalizer.kt :: object PlaybackGateSnapshot :: 写入时刻闸门快照（FR-010）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/BackgroundErrors.kt :: fun Throwable.toHumanMessage :: 统一人话回执（FR-012）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/MpkgContract.kt :: fun isSceneEntryName( :: 子目录 scene 判定口径（FR-005）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/SourceResolver.kt :: fun resolve( :: SAF URI 只读一次（FR-002）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/SafBackgroundAssetGateway.kt :: fun importGate( :: 导入时刻真实闸门快照（FR-010）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/BackgroundPlaybackState.kt :: fun beginSwitch( :: 相位机切换保留旧 poster（FR-013）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/BackgroundPlaybackState.kt :: enum class RenderPhase :: 渲染相位机（FR-014）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/AnimatedBackgroundLayer.kt :: state.playbackNote?.let :: 失败人话提示条（FR-015）
+
+# ── N-BG-008 · .mpkg 统一识别与双形态路由修复（2026-12-08）────────────
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/MpkgContainerKind.kt :: enum class MpkgContainerKind :: N-BG-008 容器形态枚举（D-1 双形态一等公民）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/BackgroundFileSignature.kt :: fun isPkgmHeader( :: PKGM 一级签名（N-BG-008 FR-003 / R-27 防误判）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/BackgroundFileSignature.kt :: MPKG_PKGM :: PKGM 候选分支（N-BG-008 FR-001 / R-18）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/SourceResolver.kt :: fun probe( :: Stage-0 局部探测一次描述符（N-BG-008 FR-007 / R-24）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/SourceResolver.kt :: fun resolveFrom( :: 同描述符整包搬运（N-BG-008 FR-007 / D-3）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgImportRouter.kt :: object MpkgImportRouter :: 统一导入路由器（N-BG-008 D-4 / FR-008）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgImportRouter.kt :: sealed interface ImportRoute :: 路由分派模型（N-BG-008 FR-008 / mutatesBackground）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/PkgmPackageDecoder.kt :: fun decodeHead( :: Stage-2 共用解码口径（N-BG-008 FR-011）
+# N-WP-009 v2（2026-12-11 · 用户指令「删掉壁纸与背景、壁纸源整个模块」）：
+# `fun DynamicBackgroundCard(`（N-BG-001 FR-009 卡片 UI）、`场景包可提取媒体`
+#（N-BG-011 能力边界行）与 `private fun WallpaperSourceCard(`（N-BG-010 总控卡）
+# 三地标随设置页壁纸分区重组显式删除 —— 卡片 UI / 壁纸源总控卡下线，系统壁纸桥
+# 一键启动卡保留（下方 N-WP-008 段），页面由「自定义壁纸」三级页接续承载；
+# 裁决内核（WallpaperSourceResolver）与导入路由助手原样保留。
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/DynamicBackgroundCard.kt :: 请用导入入口 :: 浏览入口受理收敛（N-BG-008 FR-012 / R-23）
+
+# ── N-BG-009 · .mpkg 全机扫描与扫描件预览（2026-12-08）─────────────
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/MpkgScanModels.kt :: data class MpkgScanItem :: 扫描件模型与 abyss-mpkg-scan-v1 契约（N-BG-009 FR-015/017）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/MpkgFindOutputParser.kt :: object MpkgFindOutputParser :: 通道 C find 输出纯解析（N-BG-009 FR-013 默认关）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgScanner.kt :: class MpkgScanner :: 三通道全机扫描内核（N-BG-009 FR-011/012）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgScanner.kt :: internal object BoundedZipReader :: 有界 ZIP 读取器（N-BG-009 FR-020 零落盘缩略图）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgScanStore.kt :: class MpkgScanStore :: 扫描索引仓储 7 天 TTL（N-BG-009 FR-016）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/MpkgScanScreen.kt :: fun MpkgScanScreen( :: 扫描件四态界面（N-BG-009 FR-018/019）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/MpkgPreviewSheet.kt :: fun MpkgPreviewSheet( :: 扫描件零落盘预览面板（N-BG-009 FR-020/021/022）
+app/src/main/kotlin/com/abyss/tools/MpkgOpenActivity.kt :: class MpkgOpenActivity :: 外部 ACTION_VIEW 关联 + 魔数闸门（N-BG-009 FR-002/003）
+
+# ── N-BG-011 · Wallpaper Engine PKG 媒体导入（2026-12-10）──────────────
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/PkgmContract.kt :: internal val CONTAINER_MAGICS :: PKGM / PKGV 同一 fail-closed 容器契约
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/WallpaperTexDecoder.kt :: object WallpaperTexDecoder :: TEX 头与像素解码内核（N-BG-011 FR-003/004）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/PkgmMediaPlanner.kt :: object PkgmMediaPlanner :: 视频优先 / 主图排序 / 逐项 fallback（FR-006）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/PkgmMediaImporter.kt :: class PkgmMediaImporter :: 包内媒体流式提取与 DC-014 登记（FR-005/007）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/PkgmPackageDecoder.kt :: fun copyRangeTo( :: 大视频片段流式复制（FR-005）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgImportRouter.kt :: data class PkgmPackage( :: 导入 / 浏览共享 PKG 路由（FR-008）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/DynamicBackgroundCard.kt :: fun finishPkgmImport( :: 媒体导入收口（FR-007/008）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/MpkgPreviewSheet.kt :: 导入为动态背景 :: 扫描预览显式导入动作（FR-010）
+
+# ── N-SCN-001（v0.12 M3）：场景化性能引擎与配置档 ──────────────────────
+feature/syspower/src/main/kotlin/com/abyss/tools/feature/syspower/ScenarioProfile.kt :: object ScenarioEngine :: 档位应用引擎（逐字段 VerifiedAction 读回断言）
+feature/syspower/src/main/kotlin/com/abyss/tools/feature/syspower/ScenarioScreen.kt :: fun ScenarioScreen( :: 场景引擎工具页（预览零下发 + 温控只读）
+feature/syspower/src/main/kotlin/com/abyss/tools/feature/syspower/ScenarioProfile.kt :: object ScenarioCodec :: 档位导出导入信封（摘要自校验，AC-004）
+
+# ── N-VIZ-001（v0.12 M3）：设备健康时间线与本地遥测 ────────────────────
+feature/battery/src/main/kotlin/com/abyss/tools/feature/battery/TelemetryModels.kt :: class TelemetryStore :: JSONL 时序库（坏行跳过 + 7 天滚动清理）
+feature/battery/src/main/kotlin/com/abyss/tools/feature/battery/TelemetryWorker.kt :: class TelemetryWorker :: WorkManager 周期采样（默认关，零 FGS）
+feature/battery/src/main/kotlin/com/abyss/tools/feature/battery/TelemetryScreen.kt :: fun TelemetryScreen( :: 时间线工具页（三态真实界面 + Canvas 自绘）
+feature/battery/src/main/kotlin/com/abyss/tools/feature/battery/TelemetryModels.kt :: object TelemetryExport :: 脱敏导出载荷（AC-005 零敏感字段）
+
+# ── N-WP-001 / N-WP-002 · 壁纸修复与方向重构（2026-12-08）──
+# N-WP-001 的系统壁纸链三地标（服务 exported / wallpaperApplyChain /
+# launchSystemPage）随方向废弃显式删除（N-WP-002 §3.1：系统壁纸链
+# 整体移除，AbyssWallpaperService / WallpaperApplyRoute 文件已不存在）；
+# 权限闸门 / 运行时请求 / 权限声明保留并由 N-WP-002 继承。
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgScanner.kt :: fun mediaStoreChannelVisible( :: 通道 A 可见性闸门（N-WP-001 FR-007 / R-03，N-WP-002 继承）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/MpkgScanScreen.kt :: ActivityResultContracts.RequestPermission( :: 存储权限运行时请求（N-WP-001 FR-005 / R-04，N-WP-002 继承）
+app/src/main/AndroidManifest.xml :: android.permission.READ_EXTERNAL_STORAGE :: 扫描通道可见性普通权限（N-WP-001 FR-004 / R-03，N-WP-002 继承）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/InAppWallpaper.kt :: fun inAppWallpaperRendered( :: 应用内壁纸渲染三重闸门（N-WP-002 FR-005）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/InAppWallpaper.kt :: fun WallpaperGlassBridge( :: 玻璃采样面低频快照桥（N-WP-002 FR-004 液态玻璃兼容）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/WallpaperScreen.kt :: fun applyAsInAppWallpaper( :: 一键设为壁纸本地翻转（N-WP-002 FR-001）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgScanner.kt :: fun queryImageRows( :: 图片壁纸扫描行（N-WP-002 FR-008）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/WallpaperImageSheet.kt :: fun WallpaperImageSheet( :: 图片壁纸预览面板（N-WP-002 FR-009/010）
+app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: InAppWallpaperLayer( :: 应用内壁纸双平面接线与互斥（N-WP-002 FR-003/005）
+# ── N-WP-003 · 壁纸包图片提取与应用内壁纸直通（缺陷修复三轮）──────────
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgPreviewSource.kt :: fun pickWallpaperEntry( :: 包内壁纸图选取纯函数（N-WP-003 §3.1）
+feature/background/src/main/kotlin/com/abyss/tools/feature/background/MpkgPreviewSource.kt :: fun extractWallpaperImage( :: 包内图片字节提取（N-WP-003 §3.2）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceImageCache.kt :: fun saveBytes( :: 提取图片字节直存外观缓存（N-WP-003 §3.2）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/MpkgScanScreen.kt :: fun applyPkgmWallpaper( :: 壁纸包设为壁纸直通主行动作（N-WP-003 §3.3）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/InAppWallpaper.kt :: fun yieldToStaticWallpaper( :: 跨入口静态壁纸让位（N-WP-003 §3.3 MpkgOpenActivity 薄壳）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/InAppWallpaper.kt :: suspend fun importMedia( :: 相册素材导入（拷贝私有目录 + 大小/类型裁决，N-WP-009 v3 FR-002）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/InAppWallpaper.kt :: fun wallpaperKindOfMime( :: MIME→素材类型纯函数（N-WP-009 v3 fail-closed 拒绝非媒体）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/InAppWallpaper.kt :: fun rememberCustomWallpaperPlayback( :: 播放态单实例（可见面与采样面共享帧源，视频单解码）
+core/wallpaper-bridge/src/main/kotlin/com/abyss/tools/core/wallpaperbridge/SystemWallpaperMirror.kt :: fun rememberSystemWallpaperMirror( :: T2 系统壁纸位图镜像（N-WP-008 M1：透传态玻璃折射复活）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceImageCache.kt :: fun promoteTmp( :: 缓存原子替换时序修复入口（N-WP-003 变更记录 0.2）
+# N-ANIM-003（换页动效下线）：旧地标 `transition.isRunning`（N-WP-003 转场防叠影）与
+# `val transitionOverlayAlpha = when {`（N-WP-006 恒定底色）随两种换页动效全量下线
+# 显式删除 —— 直切换页无转场期，防叠影底色触发源不复存在；二级界面不透明
+# 底色（本行下方 detailOpaqueScreen）接续承载「换页不透明」语义。
+app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: val detailOpaqueScreen = :: 二级界面不透明底色（N-WP-003 变更记录 0.4：点开二级界面透明收口；直切换页后只承载详情页不透明语义）
+
+# ── N-DL-001（多线程下载器）──────────────────────────────────────────
+feature/downloader/src/main/kotlin/com/abyss/tools/feature/downloader/engine/DownloaderEngine.kt :: class DownloaderEngine( :: 下载引擎内核（探测/块表/控制文件/调度/校验）
+feature/downloader/src/main/kotlin/com/abyss/tools/feature/downloader/DownloaderScreen.kt :: fun DownloaderScreen( :: 任务页入口（工具目录网络守护域）
+# ── N-WP-004 · 应用内壁纸画质色彩通透度与缩放增强（缺陷修复四轮）──────
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/theme/Theme.kt :: translucentBackdropSurfaces( :: 背景平面激活容器半透明化（N-WP-004 §2.3 → N-WP-005 alpha 0.55）
+app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: val backdropActive = :: 背景平面激活单点判定与嵌套色板（N-WP-004 §2.3）
+# N-WP-005：旧地标 `val downscale = if (settings.blur.enabled)`（本行原位）随预算采样
+# 重构删除 —— 非功能下线，由下方 pickSampleSize / budgetPx 接续承载（N-WP-005 §6）。
+# ── N-WP-005 · 应用内壁纸色彩画质与尺寸自定义根治（缺陷修复五轮）──────
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceSampling.kt :: fun pickSampleSize( :: 像素预算采样纯函数（N-WP-005 §2.2 画质修复）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearancePipeline.kt :: val budgetPx = (screenW.toLong() :: 预算采样入口（N-WP-004 §2.2 原地标接续）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceSettings.kt :: enum class WallpaperFit :: 填充方式三态（N-WP-005 §2.4 尺寸自定义）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceBackdrop.kt :: filterQuality = FilterQuality.High :: mipmap 高质量缩放绘制（N-WP-005 §2.2 绘制侧画质）
+# N-WP-007（P3）：手势迁移 detectDragGestures → detectTransformGestures
+# （拖动 / 捏合 / 双击重置三合一，WallpaperTransform 纯函数消费）——
+# N-WP-005 §2.4 定位自由度语义保留，自由度扩展见第七轮方案 FR-003。
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/DeviceScreenPreview.kt :: detectTransformGestures { _, pan, zoom, _ -> :: 设备镜像预览三合一手势（N-WP-007 FR-003，接替 N-WP-005 §2.4 拖拽地标）
+# N-WP-009 v2：`private fun WallpaperSourceCard(`（N-BG-010 总控卡）随壁纸源模块
+# 下线显式删除 —— 壁纸源快捷入口收敛为系统壁纸桥一键启动卡（WALLPAPER_BRIDGE_V1）。
+core/common/src/main/kotlin/com/abyss/tools/core/common/wallpaper/WallpaperSourceChoice.kt :: enum class WallpaperSourceChoice( :: 总控卡选择枚举 fail-closed（N-BG-010 FR-010）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/InAppWallpaper.kt :: fun liveOrNull( :: 控制器存活实例只读口（N-BG-010 FR-013 切换源联动）
+core/common/src/main/kotlin/com/abyss/tools/core/common/wallpaper/DeviceScreenSpec.kt :: data class DeviceScreenSpec( :: 设备屏幕单一坐标系（N-WP-007 §4.2）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceBackdrop.kt :: const val DEFAULT_BLUR_LAYER_ALPHA :: 模糊层半透明叠加默认（FR-007，不再整层盖死 sharp）
+# ── N-SRCH-001 · 功能页工具搜索（就地过滤）───────────────────────────
+core/common/src/main/kotlin/com/abyss/tools/core/common/ToolCatalog.kt :: fun search( :: 搜索内核单一入口（纯 JVM 可单测，N-SRCH-001 §2.1）
+feature/navhub/src/main/kotlin/com/abyss/tools/feature/navhub/NavHubScreen.kt :: ToolSearchField( :: 功能页搜索框接线（N-SRCH-001 §2.2）
+feature/navhub/src/main/kotlin/com/abyss/tools/feature/navhub/NavHubScreen.kt :: "search-${results[index].id}" :: 搜索结果视图 key（扁平结果复用 GatedToolCard，N-SRCH-001 §2.2）
+# ── N-WP-006 · 壁纸观感对齐桌面级全彩与转场闪屏根治（缺陷修复六轮）────
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceRenderCache.kt :: fun renderCacheKey( :: 渲染缓存键参数指纹（纯 JVM 可单测，N-WP-006 §2.3）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceRenderCache.kt :: object AppearanceRenderCache :: 渲染产物进程级单 entry 缓存（N-WP-006 §2.3 重建首帧即恢复）
+core/appearance/src/main/kotlin/com/abyss/tools/core/appearance/AppearanceSettings.kt :: fun legacyScrimMigrates( :: 存量蒙层等值迁移判定（纯 JVM，N-WP-006 §2.1）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/SettingsScreen.kt :: init { :: 仓储一次性蒙层迁移落点（N-WP-006 §2.1 升级即全彩）
+# ── DC-020 · 分页动效 Token 契约（abyss-paging-motion-v1，2026-12-10）──
+core/common/src/main/kotlin/com/abyss/tools/core/common/PagingMotionTokens.kt :: object PagingMotionTokens :: 契约常量唯一数值来源（DC-020 §3，A/B/C 三组 24 字段 + validate fail-closed）
+core/common/src/main/kotlin/com/abyss/tools/core/common/ElasticMath.kt :: object ElasticMath :: 阻尼与弹簧闭式解（DC-020 §3，View 层不得另写插值）
+# ── N-UI-004 P1 · 分页过渡壳骨架（双壳派发模式 + 灰度开关，2026-12-10）──
+core/common/src/main/kotlin/com/abyss/tools/core/common/PagingShellMode.kt :: fun pagingShellMode( :: 双壳派发判定内核（纯 JVM 可单测，FR-002 / §6.4 / §6.5）
+core/common/src/main/kotlin/com/abyss/tools/core/common/PagingShellMode.kt :: data class PagingNavState( :: 过渡壳状态快照（tabIndex fail-closed，FR-003 / AC-024）
+app/src/main/kotlin/com/abyss/tools/ui/paging/PagingShellFlags.kt :: const val PAGING_BRIDGE_V1 :: 过渡壳灰度总闸（默认关，FR-001 / ADR-018 §4.1）
+
+# ── N-UI-004 P2~P4 · 分页过渡壳桥接层（联动 / 动效 / 视觉门禁，flag 默认关，2026-12-10）──
+# P1 骨架（三坐标 / Theme.Abyss.Paging / FragmentActivity / 灰度开关）已由 #213 落库；
+# 本段登记桥接层核心件。终态回归 PR（ADR-018 §5）删除壳时同步删本段。
+app/src/main/kotlin/com/abyss/tools/ui/paging/NavLinkController.kt :: class NavLinkController :: BNV↔VP2 双向联动单一事实源（§6.1 syncing 卫语句防递归 + 四子栈 tab:{i}: 命名空间）
+app/src/main/kotlin/com/abyss/tools/ui/paging/PagingTabContent.kt :: fun PagingTabContent( :: 过渡壳单 tab 子栈与路由镜像入口（FR-005/FR-023，26 个 feature 模块零改动）
+app/src/main/kotlin/com/abyss/tools/ui/paging/ElasticOverScrollLayout.kt :: class ElasticOverScrollLayout :: 顶部弹性 NestedScrollingParent3 三代接口（FR-011 只认垂直轴，AC-032 不吞横滑）
+
+# ── N-ICON-002（v0.12）：应用图标精简与自定义图片 ─────────────────────
+core/common/src/main/kotlin/com/abyss/tools/core/common/LauncherIcon.kt :: fun from( :: 档位精简 fail-closed 解析（FR-001/002，legacy 四档回退默认档）
+core/common/src/main/kotlin/com/abyss/tools/core/common/AdaptiveIconCrop.kt :: object AdaptiveIconCrop :: 自定义图标裁剪数学（FR-004 纯 JVM 可单测）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/CustomIconPinner.kt :: fun requestPin( :: ShortcutManager 钉自定义图（FR-004）
+feature/dashboard/src/main/kotlin/com/abyss/tools/feature/dashboard/DashboardScreen.kt :: fun QuickToolsEditSheet( :: 快捷工具编辑面板 v2（N-UI-003 R12）
+
+# ── N-ANIM-002（v0.12）：过渡动画体系 V2（自动开启 · 零晃动 · 零飞行）──
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/motion/MotionPolicy.kt :: enum class AbyssMotionMode :: 换页动效策略单点（FR-001/FR-002：编译期默认 FULL 自动开启，五源降级 REDUCED，ON_RESUME 自动恢复）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/motion/MotionPolicy.kt :: fun rememberAbyssMotionMode( :: 装配期单点判定（FR-002 双壳一致：旧壳与过渡壳共用，flag 解耦）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/CircularReveal.kt :: fun Modifier.abyssCircularReveal( :: 圆形揭示承接卡片→详情（FR-004/FR-005：容器变换下线后的视觉连续性唯一来源）
+app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: EnterTransition.None togetherWith ExitTransition.None :: 换页直切分派（FR-006 视差下线 + REDUCED 全直切）
+
+# ── N-WP-008 补丁二轮（透传直出与拖动重影根治，2026-12）──────────────
+# 用户二轮反馈四症状收口：颜色太淡/雾蒙蒙（全屏纱罩下线）、切界面背景变白
+# （窗口 churn + 探针异步白闪）、拖动痕迹/重影叠加（透传态玻璃采样让位）、
+# 二级界面桥不生效（详情页不透明底色让位）。
+app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: val effectiveBackdrop = :: T0 透传玻璃采样让位（底栏/液滴回落 M3 半透卡面，拖动重影根治 + 采样源停录）
+app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: if (detailOpaqueScreen && !transparencyLive) :: 二级界面不透明底色让位透传（桥开时壁纸直达详情页，桥关保留 N-WP-003 0.4 语义）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/glass/AbyssGlassBottomBar.kt :: val glyphSource = if (backdrop == null) :: 无采样源时选中图标 4c 前景兜底（防 T0/安全模式 LENS 档图标消失）
+core/wallpaper-bridge/src/main/kotlin/com/abyss/tools/core/wallpaperbridge/WallpaperWindow.kt :: private var lastWindow: :: 窗口透传同步幂等去重（SideEffect 每帧重置窗口背景的 churn 根治）
+core/wallpaper-bridge/src/main/kotlin/com/abyss/tools/core/wallpaperbridge/WallpaperColorsMonitor.kt :: mutableStateOf(bridgeEnabled && TransparencyProbe.probe(context)) :: 探针同步种子（冷启/开桥首帧不再异步判负白闪）
+app/src/main/kotlin/com/abyss/tools/MainActivity.kt :: WallpaperWindowController.apply( :: 桥开冷启窗口预热（透传用户首帧即壁纸，§5.1.1 冷启门禁透传态补全）
+
+# ── N-WP-008 补丁三轮（透传窗口残影根治，2026-12）────────────────────
+# 用户三轮反馈收口：切界面互相遮挡 / 拖影会一直叠加 / 滑后台再打开才恢复 ——
+# 根因是不透明渲染器（format=OPAQUE 创建）保留缓冲区、透传态大量像素故意
+# 不画 → 残影累积；双管修复 = 窗口 format 翻 TRANSLUCENT（渲染器逐帧原生
+# 清屏，冷开桥主路径）+ 透传态根 Box 首笔 BlendMode.Clear 显式清屏（运行中
+# 开桥时渲染器 opacity 已定型的兜底）。
+core/wallpaper-bridge/src/main/kotlin/com/abyss/tools/core/wallpaperbridge/WallpaperWindow.kt :: window.setFormat(android.graphics.PixelFormat.TRANSLUCENT) :: 透传窗口 format 同步（FLAG_SHOW_WALLPAPER 第三条件，不透明渲染器残影根治）
+app/src/main/kotlin/com/abyss/tools/ui/AbyssRoot.kt :: Modifier.clearWindowStalePixels() :: 透传态根 Box 首笔全屏清屏（运行中开桥兜底，Clear 后壁纸直透内容重画）
+# ── N-ANIM-003（2026-12-11）：换页动效体系 V3（六样式自主选择 · 快照覆盖层）──
+# 用户指令「十字翻转 波浪 外盒子 内盒子 玻璃窗 经典平滑 —— 作用于底部导航栏拖动；
+# 让这些过渡动画能自主选择」。#231 直切收口后由本规格恢复为六样式，快照覆盖层
+# 单活组合架构根治转场期双页并存（重影）复发面。
+# ── N-WP-009 v2（2026-12-11）：设置页壁纸分区重组与自定义壁纸直通 ────
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/SettingsScreen.kt :: private fun CustomWallpaperPage( :: 自定义壁纸三级页（N-WP-009 v3 FR-001，设置壳承载页头）
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/SettingsScreen.kt :: private fun startWallpaperBridge( :: 系统壁纸桥一键启动源联动（N-WP-009 v2：桥卡保留为唯一壁纸源快捷开关）
+feature/wallpaper/src/main/kotlin/com/abyss/tools/feature/wallpaper/WallpaperScreen.kt :: fun CustomWallpaperBody( :: 自定义壁纸主体（相册选图/视频，设置三级页与工具页共用，N-WP-009 v3 FR-003）
+
+# ── ARC-014 · 霓虹夜城赛博主题档（2026-12-11）────────────────────
+feature/settings/src/main/kotlin/com/abyss/tools/feature/settings/SettingsScreen.kt :: private fun CyberpunkThemeCard( :: 赛博档设置入口（ARC-014 D-3 互斥开关，theme_cyberpunk_v1 灰度）
+core/common/src/main/kotlin/com/abyss/tools/core/common/ThemeFlags.kt :: fun ThemeFlags.withCyberpunk( :: 主题档互斥裁决内核（ARC-014 D-1 后开者胜，纯 JVM 可单测）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/CyberpunkHud.kt :: fun CyberpunkHudOverlay( :: 赛博档 HUD 装饰层（ARC-014 M2 D-11 扫描线 + 四角 L 角标，纯绘制穿透点击）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/component/CyberpunkGlitch.kt :: fun CyberpunkGlitchHost( :: 赛博档换档 glitch 转场宿主（ARC-014 M2 D-12 一次性 250ms，减弱动效降级直切）
+core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/glass/Glass.kt :: fun AbyssGlassSurface( :: 液态玻璃统一容器归口闸门（ARC-014 D-8 修订：Mono/赛博档真实采样结构性关闭）
+core/common/src/main/kotlin/com/abyss/tools/core/common/background/BackgroundPolicy.kt :: object BackgroundPolicy :: 背景生效裁决纯函数（ARC-014 D-8 修订：赛博档背景玻璃档位 NEUTRAL 强制，背景本体保留）

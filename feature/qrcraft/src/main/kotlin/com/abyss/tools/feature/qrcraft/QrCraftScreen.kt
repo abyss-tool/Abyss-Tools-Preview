@@ -329,13 +329,32 @@ fun QrCraftScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         QrCraftHeader(onBack = onBack)
 
         TabRow(selectedTabIndex = tab) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("生成") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("扫描") })
+            Tab(
+                    selected = tab == 0,
+                    onClick = { tab = 0 },
+                    text = {
+                        Text(
+                            "生成",
+                            // N-UI-002 FR-003：tab 文字显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                )
+            Tab(
+                    selected = tab == 1,
+                    onClick = { tab = 1 },
+                    text = {
+                        Text(
+                            "扫描",
+                            // N-UI-002 FR-003：tab 文字显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
+                )
         }
 
         Column(
@@ -693,6 +712,8 @@ private fun DecodedCard(
         Text(
             text = decoded.text,
             style = MaterialTheme.typography.bodyMedium,
+            // N-UI-002 FR-003：解码结果显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -769,6 +790,8 @@ private fun HistoryRow(item: QrHistoryItem, onClick: () -> Unit) {
             Text(
                 text = item.content,
                 style = MaterialTheme.typography.bodyMedium,
+                // N-UI-002 FR-003：历史行显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -810,6 +833,8 @@ private fun QrCraftHeader(onBack: () -> Unit) {
             text = "二维码工坊",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         StatusChip(text = "内置 · ZXing 引擎", tone = ChipTone.OK)

@@ -68,7 +68,6 @@ fun ProviderProbeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         SpoofHeader(title = "Provider 探测", badge = "只读诊断 · 零授权", onBack = onBack)
         LazyColumn(

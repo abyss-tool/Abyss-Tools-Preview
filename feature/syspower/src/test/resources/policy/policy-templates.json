@@ -1,0 +1,56 @@
+{
+  "templates": [
+    {
+      "schema": "abyss-policy-v1",
+      "id": "payment-minimal",
+      "version": "1.0.0",
+      "title": "支付最小化",
+      "match": { "packages": ["com.example.wallet"] },
+      "runtimePermissions": {
+        "grant": [],
+        "revoke": ["android.permission.CAMERA", "android.permission.RECORD_AUDIO"]
+      },
+      "appOps": {
+        "set": [
+          { "op": "CAMERA", "mode": "ignore" },
+          { "op": "MICROPHONE", "mode": "ignore" }
+        ]
+      },
+      "triggers": [],
+      "effectScope": { "invalidatedBy": ["REBOOT", "ROM_REWRITE", "REAUTHORIZE"], "needsGuard": false }
+    },
+    {
+      "schema": "abyss-policy-v1",
+      "id": "social-balance",
+      "version": "1.0.0",
+      "title": "社交精简",
+      "match": { "packages": ["com.example.chat"] },
+      "runtimePermissions": {
+        "grant": [],
+        "revoke": ["android.permission.ACCESS_FINE_LOCATION"]
+      },
+      "appOps": { "set": [{ "op": "FINE_LOCATION", "mode": "ignore" }] },
+      "triggers": [],
+      "effectScope": { "invalidatedBy": ["REBOOT", "ROM_REWRITE", "REAUTHORIZE"], "needsGuard": false }
+    },
+    {
+      "schema": "abyss-policy-v1",
+      "id": "game-focus",
+      "version": "1.0.0",
+      "title": "游戏专注",
+      "match": { "packages": ["com.example.game"] },
+      "runtimePermissions": {
+        "grant": [],
+        "revoke": ["android.permission.ACCESS_FINE_LOCATION", "android.permission.RECORD_AUDIO"]
+      },
+      "appOps": {
+        "set": [
+          { "op": "FINE_LOCATION", "mode": "ignore" },
+          { "op": "MICROPHONE", "mode": "ignore" }
+        ]
+      },
+      "triggers": [],
+      "effectScope": { "invalidatedBy": ["REBOOT", "ROM_REWRITE", "REAUTHORIZE"], "needsGuard": false }
+    }
+  ]
+}

@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.abyss.tools.core.common.UiState
+import com.abyss.tools.core.designsystem.component.AbyssWavyProgress
 import com.abyss.tools.core.designsystem.component.ChipTone
 import com.abyss.tools.core.designsystem.component.EmptyState
 import com.abyss.tools.core.designsystem.component.ErrorState
@@ -296,7 +297,6 @@ fun MediaLabScreen(onBack: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         MediaLabHeader(onBack = onBack)
 
@@ -409,6 +409,8 @@ private fun MediaLabHeader(onBack: () -> Unit) {
             text = "媒体实验室",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         StatusChip(text = "内置 · 原生引擎", tone = ChipTone.OK)
@@ -436,6 +438,8 @@ private fun PickCard(
             text = "选源",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         Text(
@@ -485,6 +489,8 @@ private fun ProbeCard(
             text = "源信息",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         when (val st = state) {
@@ -548,6 +554,8 @@ private fun OpChooserCard(
             text = "操作",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(10.dp))
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -573,6 +581,8 @@ private fun OpChooserCard(
                 Text(
                     text = "起点 ${MediaFormat.formatDuration(trimStartMs)} · 终点 ${MediaFormat.formatDuration(trimEndMs)}（区间 ${MediaFormat.formatDuration((trimEndMs - trimStartMs).coerceAtLeast(0L))}）",
                     style = MaterialTheme.typography.labelMedium,
+                    // N-UI-002 FR-003：区间读数显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Spacer(Modifier.size(2.dp))
                 Slider(
@@ -676,11 +686,12 @@ private fun JobRow(
                     modifier = Modifier.width(140.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LinearProgressIndicator(
+                    // U2（M3E 改版 §5）：转码作业长任务 → 波浪进度
+                    AbyssWavyProgress(
                         progress = { job.progress },
                         modifier = Modifier
                             .weight(1f)
-                            .height(2.dp),
+                            .height(4.dp),
                     )
                     Spacer(Modifier.size(6.dp))
                     TextButton(

@@ -223,7 +223,6 @@ fun AppDetailScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             AppManagerHeader(
@@ -268,6 +267,8 @@ fun AppDetailScreen(
                                     text = appSnapshot.label,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
+                                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )

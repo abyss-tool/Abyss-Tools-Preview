@@ -1,7 +1,7 @@
 # Android 15 / 16 (API 35/36) 适配矩阵
 
 > 深渊工具在 Android 15/16 设备上的兼容立场与逐项对策。
-> 基线：compileSdk 36 / minSdk 26 / **targetSdk 28（刻意钉死）**。
+> 基线：compileSdk 37 / minSdk 26 / **targetSdk 28（刻意钉死）**。
 
 ## 为什么 targetSdk 钉 28（Termux 同款决策）
 
@@ -36,7 +36,7 @@ Python 游乐场（Chaquopy）、应用构建器（Alpine + PRoot）—— 都�
 ## 交付验证
 
 - 全链路编译/单测：GitHub Actions（`ci.yml`：debug + release 双变体 +
-  `test` + 通道清单校验），JDK 17 / AGP 8.13.2 / Gradle 8.14。
+  `test` + 通道清单校验），JDK 17 / AGP 9.1.1 / Gradle 9.3.1。
 - 16KB 验证：主壳无 native 库即自动合规；若未来引入 .so，CI 侧加
   `zipalign -P 16` 检查（升级清单）。
 - 真机回归清单（Android 15/16 各一台）：安装插件 APK（确认页转发）→

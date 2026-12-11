@@ -5,6 +5,7 @@ import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -248,6 +249,14 @@ class UpdateCheckerTest {
 
     private val current = com.abyss.tools.core.common.SemVer.parse("0.1.0")!!
 
+    /** N-UPD-004 0.4：链式合成测试临时目录（产物清理断言用）。 */
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    /** N-UPD-004 0.4：链式合成测试夹具装载（vcdiff/ 与 VcdiffDecoderTest 同源）。 */
+    private fun resource(name: String): ByteArray =
+        javaClass.classLoader!!.getResourceAsStream("vcdiff/$name")!!.use { it.readBytes() }
+
     private fun transportOf(resource: String): HttpTransport {
         val raw = javaClass.classLoader!!.getResourceAsStream(resource)!!
             .readBytes().decodeToString()
@@ -394,7 +403,188 @@ class UpdateCheckerTest {
         val result = checker.check(current) as UpdateCheckResult.Available
         assertFalse(result.patchApplicable)
         assertEquals(null, result.patch)
+        assertTrue(result.patchChain.isEmpty())
         assertTrue(result.manifest.download != null)
+    }
+
+    // ── N-UPD-004 0.4（P0 硬卡死）：链全路径 + 一次合成到终态 ─────────
+
+    @Test
+    fun `多跳链返回全路径而非仅首跳`() = runTest {
+        // 事故形态（v0.11.89 → v0.11.91）：旧链 BFS 只回首跳，调用方合成
+        // v0.2.0 中间产物（versionCode = N-1）后被期望门禁拒装且无回退。
+        // 修复后 BFS 返回全链 —— 调用方一次合成到 v0.3.0 终态再安装。
+        val patches = """
+        {
+          "schema": "abyss-patches-v1",
+          "generatedAt": "2026-11-02T12:00:00Z",
+          "latestTag": "v0.3.0",
+          "patches": [
+            { "fromTag": "v0.1.0", "toTag": "v0.2.0", "url": "https://example.com/p12.zip", "sizeBytes": 234567, "sha256": "11aabb22cc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900", "baseSha256": "aa00000000000000000000000000000000000000000000000000000000000001", "targetSha256": "aa00000000000000000000000000000000000000000000000000000000000002" },
+            { "fromTag": "v0.2.0", "toTag": "v0.3.0", "url": "https://example.com/p23.zip", "sizeBytes": 345678, "sha256": "22bbcc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900aa11bb", "baseSha256": "aa00000000000000000000000000000000000000000000000000000000000002", "targetSha256": "aa00000000000000000000000000000000000000000000000000000000000003" }
+          ]
+        }
+        """.trimIndent()
+        val checker = UpdateChecker(
+            chainTransport(versionJson("0.3.0", "v0.3.0"), patches),
+            "https://x/version.json",
+            "https://x/patches.json",
+        )
+        val result = checker.check(current) as UpdateCheckResult.Available
+        assertTrue(result.patchApplicable)
+        assertEquals(listOf("v0.1.0", "v0.2.0"), result.patchChain.map { it.fromTag })
+        assertEquals(listOf("v0.2.0", "v0.3.0"), result.patchChain.map { it.toTag })
+        assertEquals(result.patch, result.patchChain.first())
+    }
+
+    @Test
+    fun `聚合腿在 patches 图内单跳直达（最短路胜出）`() = runTest {
+        // 0.4 发布管线把多基座聚合腿同时写进 patches[]：BFS 从 v0.1.0 出发
+        // 命中 v0.1.0→v0.3.0 单跳边（旧客户端单跳合成即逃生，无需走两跳链）。
+        val patches = """
+        {
+          "schema": "abyss-patches-v1",
+          "generatedAt": "2026-11-02T12:00:00Z",
+          "latestTag": "v0.3.0",
+          "patches": [
+            { "fromTag": "v0.1.0", "toTag": "v0.2.0", "url": "https://example.com/p12.zip", "sizeBytes": 234567, "sha256": "11aabb22cc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900", "baseSha256": "aa00000000000000000000000000000000000000000000000000000000000001", "targetSha256": "aa00000000000000000000000000000000000000000000000000000000000002" },
+            { "fromTag": "v0.1.0", "toTag": "v0.3.0", "url": "https://example.com/agg13.vcdiff", "sizeBytes": 456789, "sha256": "33ccbbaa33dd44ee55ff6677889900aabbccddeeff0011223344556677889900aa", "baseSha256": "aa00000000000000000000000000000000000000000000000000000000000001", "targetSha256": "aa00000000000000000000000000000000000000000000000000000000000003" },
+            { "fromTag": "v0.2.0", "toTag": "v0.3.0", "url": "https://example.com/p23.zip", "sizeBytes": 345678, "sha256": "22bbcc33dd44ee55ff6677889900aabbccddeeff0011223344556677889900aa11bb", "baseSha256": "aa00000000000000000000000000000000000000000000000000000000000002", "targetSha256": "aa00000000000000000000000000000000000000000000000000000000000003" }
+          ]
+        }
+        """.trimIndent()
+        val checker = UpdateChecker(
+            chainTransport(versionJson("0.3.0", "v0.3.0"), patches),
+            "https://x/version.json",
+            "https://x/patches.json",
+        )
+        val result = checker.check(current) as UpdateCheckResult.Available
+        assertTrue(result.patchApplicable)
+        assertEquals(1, result.patchChain.size)
+        assertEquals("v0.1.0", result.patchChain[0].fromTag)
+        assertEquals("v0.3.0", result.patchChain[0].toTag)
+    }
+
+    @Test
+    fun `链一次合成到终态（v1→v2→v3 两跳）`() = runTest {
+        // 夹具与 VcdiffDecoderTest 同源（plain_v1_to_v2 / plain_v2_to_v3）——
+        // 链式合成 = 逐跳应用 vcdiff，上一跳产物即下一跳基；终态 = v3。
+        val v1 = resource("sample_v1.bin")
+        val v2 = resource("sample_v2.bin")
+        val v3 = resource("sample_v3.bin")
+        val patch12 = resource("plain_v1_to_v2.vcdiff")
+        val patch23 = resource("plain_v2_to_v3.vcdiff")
+        val baseApk = tmp.newFile("base-v1.apk").apply { writeBytes(v1) }
+        val cache = tmp.newFolder("chain-cache")
+
+        val transport = object : HttpTransport {
+            override fun get(url: String): String = throw IOException("unused")
+            override fun download(url: String, dest: File, onProgress: (Long, Long) -> Unit) {
+                dest.writeBytes(if (url.endsWith("p12.vcdiff")) patch12 else patch23)
+            }
+        }
+        val manager = UpdateManager(transport, "https://x/version.json", cache)
+        val chain = listOf(
+            PatchInfo(
+                url = "https://example.com/p12.vcdiff", fromTag = "v0.1.0", toTag = "v0.2.0",
+                sizeBytes = patch12.size.toLong(), sha256 = Digests.sha256(patch12),
+                baseSha256 = Digests.sha256(v1), targetSha256 = Digests.sha256(v2),
+            ),
+            PatchInfo(
+                url = "https://example.com/p23.vcdiff", fromTag = "v0.2.0", toTag = "v0.3.0",
+                sizeBytes = patch23.size.toLong(), sha256 = Digests.sha256(patch23),
+                baseSha256 = Digests.sha256(v2), targetSha256 = Digests.sha256(v3),
+            ),
+        )
+
+        val result = manager.downloadAndSynthesizeChain(
+            chain = chain,
+            finalSha256 = Digests.sha256(v3),
+            finalSizeBytes = v3.size.toLong(),
+            baseApk = baseApk,
+        )
+
+        assertTrue(
+            "链式合成意外失败：${result.exceptionOrNull()?.message}",
+            result.isSuccess,
+        )
+        val finalApk = result.getOrThrow()
+        assertArrayEquals(v3, finalApk.readBytes())
+        // 中间产物与补丁文件全部清理，只留终态
+        val leftovers = cache.listFiles().orEmpty().map { it.name }
+        assertTrue("残留中间产物：$leftovers", leftovers.none { it.startsWith("synthesized-hop1-") })
+        assertTrue("残留补丁文件：$leftovers", leftovers.none { it.endsWith(".vcdiff") })
+        assertEquals(1, leftovers.count { it.startsWith("synthesized-") })
+    }
+
+    @Test
+    fun `链中间跳摘要不符 → 失败并清理全部产物`() = runTest {
+        val v1 = resource("sample_v1.bin")
+        val v2 = resource("sample_v2.bin")
+        val v3 = resource("sample_v3.bin")
+        val patch12 = resource("plain_v1_to_v2.vcdiff")
+        val patch23 = resource("plain_v2_to_v3.vcdiff")
+        val baseApk = tmp.newFile("base-v1-bad.apk").apply { writeBytes(v1) }
+        val cache = tmp.newFolder("chain-cache-bad")
+
+        val transport = object : HttpTransport {
+            override fun get(url: String): String = throw IOException("unused")
+            override fun download(url: String, dest: File, onProgress: (Long, Long) -> Unit) {
+                dest.writeBytes(if (url.endsWith("p12.vcdiff")) patch12 else patch23)
+            }
+        }
+        val manager = UpdateManager(transport, "https://x/version.json", cache)
+        val chain = listOf(
+            PatchInfo(
+                url = "https://example.com/p12.vcdiff", fromTag = "v0.1.0", toTag = "v0.2.0",
+                sizeBytes = patch12.size.toLong(), sha256 = Digests.sha256(patch12),
+                baseSha256 = Digests.sha256(v1), targetSha256 = Digests.sha256(v2),
+            ),
+            PatchInfo(
+                url = "https://example.com/p23.vcdiff", fromTag = "v0.2.0", toTag = "v0.3.0",
+                sizeBytes = patch23.size.toLong(), sha256 = Digests.sha256(patch23),
+                baseSha256 = Digests.sha256(v2),
+                // 篡改目标摘要：第二跳合成校验必炸 —— 全链产物清零（fail-closed）
+                targetSha256 = Digests.sha256(v1),
+            ),
+        )
+
+        val result = manager.downloadAndSynthesizeChain(
+            chain = chain,
+            finalSha256 = Digests.sha256(v3),
+            finalSizeBytes = v3.size.toLong(),
+            baseApk = baseApk,
+        )
+
+        assertTrue(result.isFailure)
+        val leftovers = cache.listFiles().orEmpty().map { it.name }
+        assertTrue("失败后仍有产物残留：$leftovers", leftovers.none { it.startsWith("synthesized-") })
+        assertTrue(leftovers.none { it.endsWith(".vcdiff") })
+    }
+
+    @Test
+    fun `空链或缺摘要链 → 诚实拒绝（回退整包的前提）`() = runTest {
+        val baseApk = tmp.newFile("base-v1-empty.apk").apply { writeText("x") }
+        val cache = tmp.newFolder("chain-cache-empty")
+        val transport = object : HttpTransport {
+            override fun get(url: String): String = throw IOException("unused")
+            override fun download(url: String, dest: File, onProgress: (Long, Long) -> Unit) {}
+        }
+        val manager = UpdateManager(transport, "https://x/version.json", cache)
+
+        // 空链
+        assertTrue(
+            manager.downloadAndSynthesizeChain(emptyList(), "a".repeat(64), 1L, baseApk).isFailure,
+        )
+        // 任一跳缺 base/target 摘要（旧清单兼容）
+        val legacyHop = PatchInfo(
+            url = "https://example.com/p12.vcdiff", fromTag = "v0.1.0", toTag = "v0.2.0",
+            sizeBytes = 1L, sha256 = "b".repeat(64),
+            baseSha256 = null, targetSha256 = null,
+        )
+        assertTrue(
+            manager.downloadAndSynthesizeChain(listOf(legacyHop), "a".repeat(64), 1L, baseApk).isFailure,
+        )
     }
 
     @Test

@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -89,6 +88,8 @@ internal fun KitHeader(onBack: () -> Unit) {
                 text = "Shizuku 工具箱",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -157,9 +158,11 @@ internal fun KitConsoleStrip(
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // N-UI-002 FR-005（D-04）：chevron 旋转自写 tween → motionScheme
+            // fastSpatialSpec（快档空间弹簧，物理参数由主题统一供给）
             val chevron by animateFloatAsState(
                 targetValue = if (expanded) 180f else 0f,
-                animationSpec = tween(200),
+                animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 label = "console-chevron",
             )
             Icon(
@@ -214,6 +217,8 @@ internal fun KitCardTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
+        // N-UI-002 FR-003：卡内区块标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
 }
 
@@ -331,6 +336,8 @@ internal fun KitCommandCard(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -405,9 +412,11 @@ internal fun KitResultDock(record: ExecRecord?) {
         record.success -> ChipTone.OK
         else -> ChipTone.ERROR
     }
+    // N-UI-002 FR-005（D-04）：chevron 旋转自写 tween → motionScheme
+    // fastSpatialSpec（快档空间弹簧，物理参数由主题统一供给）
     val chevron by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
-        animationSpec = tween(200),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "dock-chevron",
     )
 
@@ -437,6 +446,8 @@ internal fun KitResultDock(record: ExecRecord?) {
                 text = record.label,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：行主文本显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),

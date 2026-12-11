@@ -37,7 +37,6 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -58,6 +57,11 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -80,12 +85,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.abyss.tools.core.designsystem.component.AbyssFloatingToolbar
+import com.abyss.tools.core.designsystem.component.AbyssIcons
+import com.abyss.tools.core.designsystem.component.AbyssLoadingIndicator
 import com.abyss.tools.core.designsystem.component.ChipTone
 import com.abyss.tools.core.designsystem.component.ShizukuGateNotice
 import com.abyss.tools.core.designsystem.component.StatusChip
 import com.abyss.tools.core.shell.ShellResult
 import com.abyss.tools.core.shell.ShellGateway
 import com.abyss.tools.core.shell.ShizukuStatus
+import com.abyss.tools.core.linuxruntime.LinuxTerminalBackend
+import com.abyss.tools.core.plugin.LinuxRuntimePhase
+import com.abyss.tools.core.plugin.LinuxRuntimeStatus
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /** 快捷命令预设（点填不执行 —— 用户看清了再点发送，防误触发系统级写操作）。 */
@@ -144,13 +156,25 @@ fun TerminalScreen(
     onRequestShizukuPermission: () -> Unit,
     onOpenShizuku: () -> Unit,
     onBack: () -> Unit,
+    linux: LinuxTerminalBackend? = null,
 ) {
     val context = LocalContext.current
+    // ── Linux 终端后端：已安装 Linux 插件且运行环境可用时走 PTY，否则回退内置 Shell ──
+    val linuxStatus by (linux?.status
+        ?: MutableStateFlow(LinuxRuntimeStatus(phase = LinuxRuntimePhase.NOT_INSTALLED))).collectAsState()
+    var linuxBackend by remember { mutableStateOf(TerminalBackend.LOCAL) }
+    var linuxReason by remember { mutableStateOf(linuxStatus.reason) }
+    var linuxHostType by remember { mutableStateOf(linuxStatus.hostType) }
+    var linuxRetryKey by remember { mutableStateOf(0) }
+    var consolePx by remember { mutableStateOf(IntSize.Zero) }
+    val density = LocalDensity.current
+    val linuxController = remember(linux) { LinuxTerminalController(linux) }
     val scope = rememberCoroutineScope()
 
     // ── 状态持有（ConsoleBuffer / CommandHistory 均为普通对象，
     //    Compose 侧只镜像快照进 mutableStateOf 驱动重组）──────────────
     val prefs = remember { context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) }
+    val clipboard = LocalClipboardManager.current
     val buffer = remember { ConsoleBuffer() }
     val history = remember { CommandHistory(PrefsHistoryStore(prefs)) }
 
@@ -162,6 +186,8 @@ fun TerminalScreen(
     var input by remember { mutableStateOf("") }
     var running by remember { mutableStateOf(false) }
     var historySheetVisible by remember { mutableStateOf(false) }
+    // U2 收口②（M3E 改版 §6.3）：终端设置抽屉（字号 / ANSI 渲染迁入）
+    var settingsSheetVisible by remember { mutableStateOf(false) }
     var fontSizeIndex by remember {
         mutableStateOf(
             prefs.getInt(KEY_FONT_SIZE, DEFAULT_FONT_INDEX).coerceIn(0, FONT_SIZES.lastIndex),
@@ -226,14 +252,53 @@ fun TerminalScreen(
     }
 
 
+    fun renderLinuxLines(lines: List<String>) {
+        appendBatch(lines.map { ConsoleLine(it, LineKind.OUTPUT) })
+    }
+
+    fun applyLinuxState(backend: TerminalBackend, reason: String, hostType: String) {
+        linuxBackend = backend
+        linuxReason = reason
+        linuxHostType = hostType
+    }
+
+    fun retryLinux() {
+        linuxController.close()
+        linuxRetryKey++
+    }
+
+    LaunchedEffect(linux, consolePx, linuxRetryKey) {
+        if (linux != null && consolePx.width > 0 && consolePx.height > 0) {
+            val fontPx = with(density) { FONT_SIZES[fontSizeIndex].toPx() }
+            val (cols, rows) = terminalGrid(consolePx.width, consolePx.height, fontPx)
+            linuxController.ensure(
+                scope = scope,
+                cols = cols,
+                rows = rows,
+                onLines = ::renderLinuxLines,
+                onState = ::applyLinuxState,
+            )
+        }
+    }
+
+    DisposableEffect(linux) {
+        onDispose { linuxController.close() }
+    }
+
     /** 执行一条命令：先回显输入（含历史记录），再等通道结果；运行中 / 未授权不重复触发。 */
     fun execute(command: String) {
         val cmd = command.trim()
-        if (cmd.isEmpty() || running || !authorized) return
+        if (cmd.isEmpty() || running) return
+        val viaLinux = linuxBackend == TerminalBackend.LINUX && linuxController.send(cmd + "\r")
+        if (!viaLinux && !authorized) return
         appendBatch(listOf(ConsoleLine(cmd, LineKind.INPUT)))
         history.record(cmd)
         historyLines = history.all()
         input = ""
+        if (viaLinux) {
+            linuxController.flushPending { renderLinuxLines(listOf(it)) }
+            return
+        }
         running = true
         scope.launch {
             gateway.exec(cmd)
@@ -255,7 +320,6 @@ fun TerminalScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         TerminalHeader(
             shizukuStatus = shizukuStatus,
@@ -265,6 +329,15 @@ fun TerminalScreen(
 
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             CapabilityBanner()
+            if (linux != null) {
+                Spacer(Modifier.size(6.dp))
+                LinuxBackendBanner(
+                    backend = linuxBackend,
+                    reason = linuxReason,
+                    hostType = linuxHostType,
+                    onRetry = { retryLinux() },
+                )
+            }
             if (!authorized) {
                 Spacer(Modifier.size(10.dp))
                 ShizukuGateCard(
@@ -274,36 +347,65 @@ fun TerminalScreen(
                 )
             }
             Spacer(Modifier.size(10.dp))
-            FontSizeRow(
-                selectedIndex = fontSizeIndex,
-                onSelect = { index ->
-                    fontSizeIndex = index
-                    prefs.edit().putInt(KEY_FONT_SIZE, index).apply()
-                },
-            )
-            Spacer(Modifier.size(8.dp))
-            VtRenderRow(
-                enabled = vtRender,
-                onToggle = { enabled ->
-                    vtRender = enabled
-                    prefs.edit().putBoolean(KEY_VT_RENDER, enabled).apply()
-                },
-            )
+            // U2 收口②（M3E 改版 §6.3）：字号三档与 ANSI 渲染开关迁入底部
+            // 工具栏「终端设置」抽屉 —— 输出区上移，低频设置不再占常驻位。
         }
 
         ConsoleArea(
             lines = consoleLines,
             scrollKey = consoleGeneration,
             fontSize = FONT_SIZES[fontSizeIndex],
-            onClear = {
-                buffer.clear()
-                consoleLines = buffer.lines()
-            },
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .onSizeChanged { consolePx = it }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
         )
+
+        // U2 收口②（M3E 改版 §6.3）：底部悬浮工具栏。方案原型含 Ctrl-C /
+        // 会话抽屉，但当前终端是单命令网关（无真会话，CapabilityBanner 已
+        // 明写「非交互式 PTY」）—— 接 P0 真会话后再补，不造无动作假按钮
+        // （R1 红线）；64dp 高、IconButton 48dp 触控（方案 §8）。
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            AbyssFloatingToolbar {
+                IconButton(
+                    onClick = {
+                        buffer.clear()
+                        consoleLines = buffer.lines()
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = "清屏（清空当前输出）",
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        clipboard.setText(
+                            AnnotatedString(consoleLines.joinToString("\n") { it.text }),
+                        )
+                    },
+                    enabled = consoleLines.isNotEmpty(),
+                ) {
+                    Icon(
+                        imageVector = AbyssIcons.icon("copy"),
+                        contentDescription = "复制全部输出",
+                    )
+                }
+                IconButton(onClick = { settingsSheetVisible = true }) {
+                    Icon(
+                        imageVector = AbyssIcons.icon("tune"),
+                        contentDescription = "终端设置（字号与 ANSI 渲染）",
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.size(6.dp))
 
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             QuickCommandsRow(onPick = { fill(it) })
@@ -312,9 +414,18 @@ fun TerminalScreen(
                 value = input,
                 onValueChange = { input = it },
                 running = running,
-                enabled = authorized,
+                enabled = authorized || linuxBackend == TerminalBackend.LINUX,
                 onSend = { execute(input) },
             )
+            if (linuxBackend == TerminalBackend.LINUX) {
+                LinuxControlRow(
+                    onControl = { linuxController.control(it) },
+                    onExit = {
+                        linuxController.close()
+                        appendBatch(listOf(ConsoleLine("已退出 Linux 会话，回到内置 Shell", LineKind.SYSTEM)))
+                    },
+                )
+            }
             if (historyLines.isNotEmpty()) {
                 Spacer(Modifier.size(10.dp))
                 RecentHistoryRow(
@@ -343,6 +454,56 @@ fun TerminalScreen(
             },
             onDismiss = { historySheetVisible = false },
         )
+    }
+
+    // U2 收口②（M3E 改版 §6.3）：终端设置抽屉（字号 + ANSI 渲染迁入）
+    if (settingsSheetVisible) {
+        TerminalSettingsSheet(
+            fontSizeIndex = fontSizeIndex,
+            onSelectFontSize = { index ->
+                fontSizeIndex = index
+                prefs.edit().putInt(KEY_FONT_SIZE, index).apply()
+            },
+            vtRender = vtRender,
+            onToggleVtRender = { enabled ->
+                vtRender = enabled
+                prefs.edit().putBoolean(KEY_VT_RENDER, enabled).apply()
+            },
+            onDismiss = { settingsSheetVisible = false },
+        )
+    }
+}
+
+/**
+ * 终端设置抽屉（U2 收口②，M3E 改版 §6.3）：字号三档与 ANSI 渲染开关
+ * 从主列迁入 —— 输出区最大化，低频设置收进底部工具栏「设置」位。
+ * 两行控件本体复用既有 FontSizeRow / VtRenderRow（零重写）。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TerminalSettingsSheet(
+    fontSizeIndex: Int,
+    onSelectFontSize: (Int) -> Unit,
+    vtRender: Boolean,
+    onToggleVtRender: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(
+                text = "终端设置",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            FontSizeRow(selectedIndex = fontSizeIndex, onSelect = onSelectFontSize)
+            VtRenderRow(enabled = vtRender, onToggle = onToggleVtRender)
+        }
     }
 }
 
@@ -381,6 +542,8 @@ private fun TerminalHeader(
             text = "内置终端",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         StatusChip(text = shizukuChipText(shizukuStatus), tone = shizukuChipTone(shizukuStatus))
@@ -423,6 +586,8 @@ private fun CapabilityBanner() {
             text = "能力边界",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(4.dp))
         Text(
@@ -466,7 +631,6 @@ private fun ConsoleArea(
     lines: List<ConsoleLine>,
     scrollKey: Long,
     fontSize: TextUnit,
-    onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -500,19 +664,8 @@ private fun ConsoleArea(
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            text = { Text("清屏") },
-            icon = {
-                Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = null, // 按钮自带文字，图标无需重复语义
-                )
-            },
-            onClick = onClear,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(12.dp),
-        )
+        // U2 收口②（M3E 改版 §6.3）：清屏迁入底部悬浮工具栏 —— 输出区
+        // 内不再叠悬浮按钮，避免遮挡最后几行输出。
     }
 }
 
@@ -525,6 +678,9 @@ private fun ConsoleLineText(line: ConsoleLine, fontSize: TextUnit) {
     if (line.spans.isNotEmpty()) {
         Text(
             text = vtAnnotatedString(line),
+            // N-UI-002 FR-003：SGR 分段基色显式取色（onSurface ——
+            // spans 段落色覆盖基色，未着色段落回落 onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             fontStyle = baseFontStyle(line.kind),
             style = baseStyle,
             modifier = Modifier.fillMaxWidth(),
@@ -618,9 +774,10 @@ private fun InputRow(
             enabled = enabled && !running,
         ) {
             if (running) {
-                CircularProgressIndicator(
+                // U2（M3E 改版 §5）：单命令执行短等待 → shape-morphing
+                // LoadingIndicator（reduced motion 自动降级静态确定态）
+                AbyssLoadingIndicator(
                     modifier = Modifier.size(18.dp),
-                    strokeWidth = 2.dp,
                 )
             } else {
                 Icon(
@@ -758,6 +915,8 @@ private fun HistorySheet(
                 text = "命令历史",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：弹层标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = "最近 ${commands.size} 条 · 点击回填（不自动执行）· 尾部 × 删除单条",

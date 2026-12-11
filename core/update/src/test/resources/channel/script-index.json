@@ -1,0 +1,48 @@
+{
+  "schema": "abyss-script-index-v1",
+  "generatedAt": "2026-12-07T00:00:00Z",
+  "items": [
+    {
+      "id": "clean-cache-lite",
+      "version": "1.0.0",
+      "minApp": "0.11.39",
+      "kind": "shell",
+      "summary": "清理本应用可访问的缓存目录",
+      "riskLevel": "low",
+      "capabilities": ["SHIZUKU_SHELL"],
+      "author": "abyss-tool",
+      "license": "UGRL-1.0",
+      "url": "https://raw.githubusercontent.com/abyss-tool/Abyss-Tools-Release/main/scripts/assets/clean-cache-lite.zip",
+      "sizeBytes": 4096,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "thermal-snapshot",
+      "version": "1.1.0",
+      "minApp": "0.11.39",
+      "kind": "shell",
+      "summary": "只读导出温控节点快照",
+      "riskLevel": "medium",
+      "capabilities": ["SHIZUKU_SHELL"],
+      "author": "abyss-tool",
+      "license": "UGRL-1.0",
+      "url": "https://raw.githubusercontent.com/abyss-tool/Abyss-Tools-Release/main/scripts/assets/thermal-snapshot.zip",
+      "sizeBytes": 8192,
+      "sha256": "a3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b851"
+    },
+    {
+      "id": "py-hello-probe",
+      "version": "0.9.0",
+      "minApp": "0.12.0",
+      "kind": "python",
+      "summary": "Python 运行时探测样例（需 0.12.0+ 宿主）",
+      "riskLevel": "high",
+      "capabilities": ["SHIZUKU_SHELL"],
+      "author": "abyss-tool",
+      "license": "UGRL-1.0",
+      "url": "https://raw.githubusercontent.com/abyss-tool/Abyss-Tools-Release/main/scripts/assets/py-hello-probe.zip",
+      "sizeBytes": 2048,
+      "sha256": "b3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b852"
+    }
+  ]
+}

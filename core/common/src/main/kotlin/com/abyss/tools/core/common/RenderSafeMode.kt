@@ -26,6 +26,16 @@ import java.io.File
  * 诊断页解释与重置），且正常使用一次（存活 ≥ 45s 后主动退出）即自愈
  * —— 保守方向正确：宁可偶发降级，不可无限闪退。
  *
+ * v3（N-UI-005 真机反馈闭环）：v2 的已知误伤在国产 ROM 上成为常态 ——
+ * 滑卡清理 / 后台 LRU 回收 / 厂商杀后台均无 markCleanExit 标记，连续
+ * 3 次「非主动退出」即误触发 FROSTED，用户看到的是「进 App 弹降级
+ * 提示 + 液态玻璃拖动变哑光 + 调校页全部冻结」。v3 新增 **exit-info
+ * 感知计数**：调用方（app 壳）在 API 30+ 用 ApplicationExitInfo 查询
+ * 上一进程真实死因，以 [onColdStart] 的 previousExitAbnormal 参数传入
+ * —— true（崩溃类）连崩 +1；false（用户 / 系统正常回收）连崩归零且
+ * 释放粘滞 engaged；null（查不到）维持 v2 启发式。国产 ROM 误伤链
+ * 就此根治，真崩溃防护语义不变。
+ *
  * 语义总表：
  *  - 冷启动间隔 < [RAPID_WINDOW_MS] → rapidRestarts +1，否则重新从 1 计；
  *  - rapidRestarts ≥ [TRIGGER_RAPID_RESTARTS]（快速循环）或
@@ -103,19 +113,39 @@ object RenderSafeMode {
 
     /**
      * 冷启动调用（进程首个 Activity.onCreate）：计数 + 判定 + 落盘。
-     * engaged 粘滞 —— 上次 engaged 则本次保持（直到 markStable / reset）。
+     * engaged 粘滞 —— 上次 engaged 则本次保持（直到 markStable / reset，
+     * 或 v3 exit-info 证实非崩溃时释放）。
      * 本会话先按「未干净退出」落盘：异常终止（默认）不留标记，正常
      * 退出由 markCleanExit 补写。
+     *
+     * @param previousExitAbnormal v3（N-UI-005）exit-info 感知三态：
+     *   `true` = 系统证实上一进程崩溃类死亡（REASON_CRASH / CRASH_NATIVE /
+     *   ANR / SIGSEGV 等致命信号）→ crashStreak + 1；
+     *   `false` = 系统证实非崩溃死亡（滑卡清理 REASON_USER_REQUESTED /
+     *   LRU 回收 REASON_LOW_MEMORY / 系统 SIGKILL / EXIT_SELF）→ 归零；
+     *   `null` = 查不到（API < 30 / 查询失败）→ 维持 v2 lastCleanExit
+     *   启发式（保守方向不变）。三态纯函数语义，单测钉死。
      */
-    fun onColdStart(file: File, now: Long = System.currentTimeMillis()): Decision {
+    fun onColdStart(
+        file: File,
+        now: Long = System.currentTimeMillis(),
+        previousExitAbnormal: Boolean? = null,
+    ): Decision {
         val prev = readState(file)
         val rapid = if (now - prev.lastLaunchAt in 0 until RAPID_WINDOW_MS) {
             prev.rapidRestarts + 1
         } else {
             1
         }
-        val streak = if (prev.lastCleanExit) 0 else prev.crashStreak + 1
-        val engage = prev.engaged || rapid >= TRIGGER_RAPID_RESTARTS || streak >= TRIGGER_CRASH_STREAK
+        val streak = when (previousExitAbnormal) {
+            true -> prev.crashStreak + 1
+            false -> 0
+            null -> if (prev.lastCleanExit) 0 else prev.crashStreak + 1
+        }
+        // 粘滞 engage 在 exit-info 证实非崩溃时释放（v3）：系统已说清
+        // 「上次不是崩」，继续 FROSTED 就是把误伤延续到整个会话。
+        val stickyEngage = prev.engaged && previousExitAbnormal != false
+        val engage = stickyEngage || rapid >= TRIGGER_RAPID_RESTARTS || streak >= TRIGGER_CRASH_STREAK
         write(
             file,
             State(

@@ -11,7 +11,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -29,12 +28,13 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -60,7 +60,6 @@ import com.abyss.tools.core.common.PrivilegeSnapshot
 import com.abyss.tools.core.common.ToolCatalog
 import com.abyss.tools.core.designsystem.component.ChipTone
 import com.abyss.tools.core.designsystem.component.HelpIconButton
-import com.abyss.tools.core.designsystem.component.NAV_TRANSITION_MS
 import com.abyss.tools.core.designsystem.component.rememberReducedMotion
 import com.abyss.tools.core.designsystem.component.StatusChip
 import com.abyss.tools.core.designsystem.component.TierBadge
@@ -145,7 +144,6 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .statusBarsPadding()
             .navigationBarsPadding(),
     ) {
@@ -160,6 +158,8 @@ fun OnboardingScreen(
                 text = "🕳 深渊工具",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
+                // N-UI-002 FR-003：页头标题显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f),
             )
             Text(
@@ -177,7 +177,9 @@ fun OnboardingScreen(
             repeat(TOTAL_STEPS) { index ->
                 val width by animateDpAsState(
                     targetValue = if (index == step) 22.dp else 8.dp,
-                    animationSpec = tween(NAV_TRANSITION_MS),
+                    // N-UI-002 FR-005（D-04）：步点宽窄过渡 tween → motionScheme
+                    // 空间弹簧（defaultSpatialSpec），物理参数由主题统一供给
+                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
                     label = "onboarding_dot_$index",
                 )
                 Box(
@@ -200,6 +202,12 @@ fun OnboardingScreen(
         // ── 步骤内容（切换随步进方向滑动 —— 前进自右入，后退自左入；
         //    系统移除动画时直切，见 rememberReducedMotion）──────────
         val reducedMotion = rememberReducedMotion()
+        // N-UI-002 FR-005（D-04）：七步引导转场自写 tween 全部 →
+        // motionScheme 六 spec（滑动 = defaultSpatialSpec 空间弹簧、淡入淡出 =
+        // defaultEffectsSpec 效果弹簧）；spec 在组合期取（transitionSpec lambda
+        // 非组合上下文），步进方向 / it/5 位移语义不变，reduced motion 直切保留。
+        val slideSpec = MaterialTheme.motionScheme.defaultSpatialSpec<androidx.compose.ui.unit.IntOffset>()
+        val fadeSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         AnimatedContent(
             targetState = step,
             modifier = Modifier
@@ -210,13 +218,12 @@ fun OnboardingScreen(
                     EnterTransition.None togetherWith ExitTransition.None
                 } else {
                     val forward = targetState > initialState
-                    val slideSpec = tween<androidx.compose.ui.unit.IntOffset>(NAV_TRANSITION_MS)
                     (
                         slideInHorizontally(slideSpec) { if (forward) it / 5 else -it / 5 } +
-                            fadeIn(tween(NAV_TRANSITION_MS))
+                            fadeIn(fadeSpec)
                         ) togetherWith (
                         slideOutHorizontally(slideSpec) { if (forward) -it / 5 else it / 5 } +
-                            fadeOut(tween(NAV_TRANSITION_MS))
+                            fadeOut(fadeSpec)
                         )
                 }
             },
@@ -307,9 +314,19 @@ fun OnboardingScreen(
             Button(
                 onClick = { if (step < TOTAL_STEPS - 1) step += 1 else onDone() },
                 enabled = step != 0 || disclaimerAccepted,
-                modifier = Modifier.weight(1.6f),
+                // U3 收口（M3E 改版 §5 引导页行）：主操作换 M3E 五档中的 L 档
+                // （52dp 最小高，信息密集页禁 XL）；按压形变由 material3 1.5.0
+                // Button 默认 shapes（pressedShape morph）提供，不自写。
+                modifier = Modifier
+                    .weight(1.6f)
+                    .heightIn(min = 52.dp),
             ) {
-                Text(if (step == TOTAL_STEPS - 1) "进入深渊工具" else "下一步")
+                Text(
+                    if (step == TOTAL_STEPS - 1) "进入深渊工具" else "下一步",
+                    // U1（M3E 改版 §4.2 按钮文字行）：引导主操作换 emphasized 档
+                    // （labelLarge 官方 emphasized 派生，与伪装域主 CTA 同源）。
+                    style = MaterialTheme.typography.labelLargeEmphasized,
+                )
             }
         }
     }
@@ -322,11 +339,15 @@ private fun WelcomeStep(disclaimerAccepted: Boolean, onDisclaimerChange: (Boolea
     Text(
         text = "🕳",
         style = MaterialTheme.typography.displayMedium,
+        // N-UI-002 FR-003：装饰 emoji 显式取色（Mono 档单色降级，N-UI-001 D-06 同构）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "欢迎来到深渊工具",
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "系统级超级工具箱（免 Root · Shizuku + 沙箱 + 脚本引擎）",
@@ -350,11 +371,17 @@ private fun WelcomeStep(disclaimerAccepted: Boolean, onDisclaimerChange: (Boolea
         ),
         tone = ChipTone.WARN,
     )
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = disclaimerAccepted, onCheckedChange = onDisclaimerChange)
+    // U3 收口（M3E 改版 §5 引导页行）：免责声明接受控件换 shape-morph
+    // ToggleButton（material3 1.5.0 稳定组件，checked 态默认形状形变；
+    // 整体 48dp 触控目标优于裸 Checkbox），文案入按钮体（朗读合并）。
+    ToggleButton(
+        checked = disclaimerAccepted,
+        onCheckedChange = onDisclaimerChange,
+    ) {
         Text(
             text = "我已阅读并同意上述声明",
             style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }
@@ -370,6 +397,8 @@ private fun ShizukuExplainerStep(shizukuStatus: ShizukuStatus) {
         text = "认识 Shizuku",
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "Shizuku 是一个免 Root 提权框架：在设备上以 adb shell（uid 2000）权限" +
@@ -433,6 +462,8 @@ private fun ShizukuSetupStep(
         text = "启动并授权 Shizuku",
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "Shizuku 是全部系统级功能的钥匙。先把它的服务端跑起来，再给深渊工具授权 —— " +
@@ -513,6 +544,8 @@ private fun InstallPermStep(
         text = "允许安装未知应用",
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "插件安装与深渊工具自更新都走系统 PackageInstaller 通道 ——" +
@@ -548,6 +581,8 @@ private fun OptionalPermStep(
         text = "可选权限（按需）",
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "以下权限都不影响核心功能 —— 关闭也完全可用，用到时随时在功能页内授权。",
@@ -588,6 +623,8 @@ private fun TierCenterStep(
         text = "权限档位",
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "五档由已授权能力自动判定，不是手动开关",
@@ -649,7 +686,8 @@ private enum class TierCapability(
     val boundary: String,
     val action: String,
 ) {
-    ACCESS(Capability.ACCESSIBILITY, "自动化代点、场景化伪装", "Android 15+ 侧载需先允许受限设置，可跳过", "前往无障碍设置"),
+    // N-ACC-001（v0.12）：代点已下线 —— 该档位仅剩兼容期只读残留描述
+    ACCESS(Capability.ACCESSIBILITY, "兼容期前台感知残留", "代点已于 v0.12 下线，可跳过授予", "前往无障碍设置"),
     ADMIN(Capability.DEVICE_ADMIN_ACTIVE, "设备策略能力（ultra 档）", "占用设备管理员槽位，可随时取消", "激活设备管理员"),
     DHIZUKU(Capability.DHIZUKU_ACTIVE, "共享设备所有者身份（ultra 档）", "需提供端已是设备所有者", "打开 Dhizuku 授权"),
     OVERLAY(Capability.OVERLAY, "悬浮球与状态栏覆盖层", "仅影响显示，可随时关闭", "前往悬浮窗设置"),
@@ -664,6 +702,8 @@ private fun FeatureTourStep() {
         text = "功能导览",
         style = MaterialTheme.typography.headlineSmall,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     PermissionCard(
         title = "功能分类一览（${ToolCatalog.tools.size} 项工具 · ${ToolCatalog.categories.size} 个分类）",
@@ -695,11 +735,15 @@ private fun ReadyStep(shizukuStatus: ShizukuStatus, snapshot: PrivilegeSnapshot)
     Text(
         text = "🌌",
         style = MaterialTheme.typography.displayMedium,
+        // N-UI-002 FR-003：装饰 emoji 显式取色（Mono 档单色降级，N-UI-001 D-06 同构）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "一切就绪",
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.Bold,
+        // N-UI-002 FR-003：步骤标题显式取色（onSurface）
+        color = MaterialTheme.colorScheme.onSurface,
     )
     Text(
         text = "深渊工具主界面见：仪表盘实时显示 Shizuku 通道与插件状态",
@@ -785,6 +829,8 @@ private fun PermissionCard(
                 Text(
                     text = v,
                     style = MaterialTheme.typography.bodySmall,
+                    // N-UI-002 FR-003：键值行取值侧显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
                 )
             }

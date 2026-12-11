@@ -31,7 +31,7 @@ Actions → Patch Release（dispatch 填目标版本 + 变更要点）：make_pa
 | FR-002 | 产物在 patches/data/ 且不入库。 |
 | FR-003 | 创建 v<版本> GitHub Release + 上传 zip 资产后滚动 patches/index.json。 |
 | FR-004 | 门禁失败不得提交 bot commit。 |
-| FR-005 | 13 个归档仓的 patches 数组为空，禁止再发布补丁。 |
+| FR-005 | 14 个归档仓的 patches 数组为空，禁止再发布补丁。 |
 
 > 纪律：每条 FR 必须至少被一条 AC 或一个自动化用例覆盖；下表 AC 为关键验收条件，完整覆盖关系由 `QA-008 需求追溯矩阵` 与 spec-lint 登记校验。需求变更需同步更新本文件与对应的测试夹具（`src/test/resources` 为通道契约镜像）。
 

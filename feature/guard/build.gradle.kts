@@ -8,13 +8,12 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 //  3) 有单测：GuardCommands / GuardRisk 为纯 Kotlin 编排，可零 Android 依赖单测。
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.abyss.tools.feature.guard"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

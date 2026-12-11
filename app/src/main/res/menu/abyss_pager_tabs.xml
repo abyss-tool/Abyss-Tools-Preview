@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- N-UI-004 §5.2 · 四 tab 菜单（与 FEAT-034 逐字对齐：仪表盘/功能/插件/设置，
+     索引精确映射 0/1/2/3；图标与 AbyssIcons（material-icons Rounded）同源视觉） -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/tab_dashboard"
+        android:icon="@drawable/abyss_ic_paging_dashboard"
+        android:title="@string/abyss_paging_tab_dashboard" />
+    <item
+        android:id="@+id/tab_features"
+        android:icon="@drawable/abyss_ic_paging_features"
+        android:title="@string/abyss_paging_tab_features" />
+    <item
+        android:id="@+id/tab_plugins"
+        android:icon="@drawable/abyss_ic_paging_plugins"
+        android:title="@string/abyss_paging_tab_plugins" />
+    <item
+        android:id="@+id/tab_settings"
+        android:icon="@drawable/abyss_ic_paging_settings"
+        android:title="@string/abyss_paging_tab_settings" />
+</menu>

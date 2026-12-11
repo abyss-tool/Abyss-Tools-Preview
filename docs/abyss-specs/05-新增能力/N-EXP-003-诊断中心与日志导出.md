@@ -75,4 +75,5 @@
 |---|---|---|
 | 0.1 | 2026-11-21 | 基于 abyss-tool 组织 19 仓库克隆研究创建；对齐 v0.9.5 基线。 |
 | 0.2 | 2026-11-27 | 状态同步：v0.9.9 已随 M1 落地（core/common/diagnostics 三件套 + 设置页「诊断」卡片 + DiagnosticExporter 导出 + 单测）；规格状态由「规划中」更正为「已实现」。 |
+| 0.3 | 2026-12-08 | 诊断中心时间线页落地（M3E 改版 U3 收口，§5 诊断中心行）：设置新增独立「诊断」分区 —— DiagnosticsLog 时间线（ListItem 三行 + 级别徽章 + 级别筛选）+ 错误计数总览 + FloatingToolbar 复制/导出（FileProvider 分享，零外传原则：仅写本地缓存，分享由用户显式发起）+ 仪表盘生效态概览格直达入口；四元组按本仓数据面映射（退出码在 EFFECT_VERIFY 事件 message 内原样渲染，不编造字段）；file_paths.xml 新增 diag/share 缓存映射。 |
 

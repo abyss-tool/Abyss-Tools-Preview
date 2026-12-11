@@ -12,6 +12,12 @@ import okhttp3.Request
 /**
  * 镜像路由器（v0.7.0）：统一决策「这个 URL 走哪个镜像」。
  *
+ * N-UPD-004 v3（v0.12.20）· 实验全量下线裁决（用户指令：「下载速度还没
+ * 之前快，恢复之前的下载方式，实验性内容直接不要了」）：镜像竞速健康分
+ * 排序（race / MirrorHealthStore）与远端镜像目录消费（RemoteMirrorIndex）
+ * 全量移除 —— 择镜恢复 v0.11.49 基线行为（目录序 + probeCache 延迟
+ * 升序 + 失败冷却回退），与速度实验无关的 NB-1 探测修复保留。
+ *
  * 决策输入：
  *  - 用户偏好（[preference]，id 或 [MIRROR_AUTO]；由宿主设置页注入）；
  *  - 探测缓存（[probeCache]：UI「测速」按钮刷新；MirroredTransport 首

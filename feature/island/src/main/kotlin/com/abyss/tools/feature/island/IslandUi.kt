@@ -1,10 +1,6 @@
 package com.abyss.tools.feature.island
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import com.abyss.tools.core.designsystem.component.rememberBreathAlpha
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,20 +60,12 @@ internal fun FloatingBall(
 ) {
     val ballColor = prefs.ballRenderColor()
 
-    // 充电呼吸：外圈光环 alpha 0.6 ↔ 1.0 循环（非充电态静止）
-    var ringAlpha = 1f
-    if (battery.charging) {
-        val breath = rememberInfiniteTransition(label = "island_breath")
-        ringAlpha = breath.animateFloat(
-            initialValue = 0.6f,
-            targetValue = 1.0f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 900),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "island_breath_alpha",
-        ).value
-    }
+    // 充电呼吸：外圈光环 alpha 0.6 ↔ 1.0 循环（非充电态静止）。
+    // N-UI-002 FR-005（D-04）：自写 duration tween → 动效系统统一载体
+    // rememberBreathAlpha（ambient 循环弹簧不适用 —— infiniteRepeatable 要求
+    // DurationBased，按 MonoSkeleton 呼吸同款裁决收口在 Motion.kt；业务页零
+    // 直接动画 API）。
+    val ringAlpha = rememberBreathAlpha(enabled = battery.charging)
 
     Box(modifier = modifier.size(prefs.ballSizeDp.dp), contentAlignment = Alignment.Center) {
         // 充电呼吸外圈（贴边细光）
@@ -166,6 +154,8 @@ internal fun IslandPanel(
                 text = timeText,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：时间大字显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.weight(1f))
             BatteryIndicator(
@@ -179,6 +169,8 @@ internal fun IslandPanel(
                 text = if (battery.percent >= 0) "${battery.percent}%" else "--%",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                // N-UI-002 FR-003：电量大字显式取色（onSurface）
+                color = MaterialTheme.colorScheme.onSurface,
             )
             if (battery.charging) {
                 Spacer(Modifier.size(6.dp))

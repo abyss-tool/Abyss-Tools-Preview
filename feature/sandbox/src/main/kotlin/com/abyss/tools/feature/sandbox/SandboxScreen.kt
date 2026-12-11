@@ -340,7 +340,6 @@ fun SandboxScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         SandboxHeader(title = "隔离空间", busy = busy, onBack = onBack)
         LazyColumn(
@@ -657,6 +656,8 @@ private fun SandboxHeader(title: String, busy: Boolean, onBack: () -> Unit) {
             text = title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         if (busy) {
@@ -691,7 +692,7 @@ private fun SandboxCard(
 
 /**
  * Shizuku 门禁提示（v0.11.17）：未运行 / 未授权时在页面顶部显示**一行**中性
- * 提示，已授权不渲染。修复动作统一由「仪表盘 · 权限中心」承担 —— 本卡不再
+ * 提示，已授权不渲染。修复动作统一由「仪表盘 · 权限管理」承担（N-UI-003 R06 改名） —— 本卡不再
  * 放按钮，避免 18 处「去授权 / 启动 Shizuku」各说一套。
  */
 @Composable
@@ -701,7 +702,7 @@ private fun ShizukuGateCard(
     @Suppress("UNUSED_PARAMETER") onOpenShizuku: () -> Unit,
 ) {
     val running = shizukuStatus as? ShizukuStatus.Running
-    // v0.11.17 权限中心改造：授权动作统一收口到「仪表盘 · 权限中心」，
+    // v0.11.17 权限中心改造：授权动作统一收口到「仪表盘 · 权限管理」，
     // 功能页不再置顶棕色引导卡（用户反馈挡眼）—— 只留一行中性提示。
     // 签名保持不变 → 全部调用点零改动编译；两个回调由权限中心接管。
     ShizukuGateNotice(
@@ -859,6 +860,8 @@ private fun CreateSpaceCard(
             text = "创建隔离空间",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(10.dp))
         OutlinedTextField(
@@ -910,6 +913,8 @@ private fun TwinAppCard(
             text = "目标空间",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold,
+            // N-UI-002 FR-003：标题显式取色（onSurface）
+            color = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(Modifier.size(8.dp))
         if (eligibleTargets.isEmpty()) {

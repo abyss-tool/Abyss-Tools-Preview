@@ -2,8 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
 }
 
 // ── 版本单一事实源：AppInfo.kt（评审 #13）────────────────────────────
@@ -20,7 +19,7 @@ val appInfoVersionCode = Regex("""VERSION_CODE:\s*Int\s*=\s*(\d+)""")
 
 android {
     namespace = "com.abyss.tools"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.abyss.tools"
@@ -125,10 +124,13 @@ kotlin {
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:designsystem"))
+    implementation(project(":core:appearance")) // ARC-013：AbyssRoot 背景层 + LocalAppearanceSettings 注入
+    implementation(project(":core:wallpaper-bridge")) // N-WP-008 M0：T0 透传（FLAG_SHOW_WALLPAPER）+ T1 语义色接线
     implementation(project(":core:update"))
     implementation(project(":core:plugin"))
     implementation(project(":core:shell"))
     implementation(project(":core:preview"))
+    implementation(project(":core:linux-runtime"))
     implementation(project(":plugin-sdk:plugin-api"))
     implementation(project(":feature:dashboard"))
     implementation(project(":feature:navhub"))
@@ -154,6 +156,12 @@ dependencies {
     implementation(project(":feature:privacyguard")) // N-PRV-001：隐私守卫
     implementation(project(":feature:battery")) // N-BAT-001：电池与性能
     implementation(project(":feature:guard"))
+    // N-BG-001 §3.2（第 33 / 34 个模块）：动态背景族 —— 双平面播放 / 采样解耦、
+    // SAF 导入 / DC-014 清单、.mpkg 解包与轻量互动（零新增第三方依赖坐标）。
+    implementation(project(":feature:background")) // N-BG-001~004：动态背景与系统壁纸桥
+    implementation(project(":feature:interactive")) // N-BG-005：.mpkg 解包 + 轻量互动
+    // N-DL-001（第 35 个模块）：多线程下载器（Range 分块 / 双文件持久化 / 完成断言）
+    implementation(project(":feature:downloader"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -162,6 +170,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.material3)
+    // U2 收口③（M3E 改版 §5 导航壳行）：中/宽屏自适应导航（BOM 管版本）
+    implementation(libs.compose.material3.adaptive.navigation.suite)
     implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.compose.ui.tooling.preview)
@@ -169,4 +179,12 @@ dependencies {
 
     // ARC-011（v0.10.2）：Dhizuku 公开 API —— 仅 app/privilege/DhizukuBridge 一处调用
     implementation(libs.dhizuku.api)
+
+    // ── N-UI-004 P1：分页过渡壳桥接层三坐标（D6 裁决）──────────────────────
+    // 仅 :app 消费；26 个 feature 模块零引用（接口隔离：PagerTabContract /
+    // NavLinkController 不暴露 View 类型）。flag（PAGING_BRIDGE_V1）默认关
+    // 时 View 树不 inflate、三坐标不参与运行期；删依赖即回退（ADR-018 §7）。
+    implementation(libs.androidx.viewpager2) // VP2 + FragmentStateAdapter
+    implementation(libs.androidx.fragment.ktx) // FragmentActivity 宿主 + ViewTree*Owner 接线
+    implementation(libs.google.material) // BottomNavigationView + Theme.Abyss.Paging 母体
 }

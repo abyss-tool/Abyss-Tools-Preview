@@ -18,7 +18,10 @@ package com.abyss.tools.core.common
  *                            型能力：应用构建器（旗舰）+ 病毒拦截（新）+
  *                            虚拟机（新）。曾经的六仓（终端 / Python /
  *                            沙箱 / 媒体 / 网络 / 备份）已归档
- *  - [ToolStatus.FRAMEWORK]  框架占位词汇位（v0.10.16 起目录内清零，见 FEAT-041）
+ *
+ *  FRAMEWORK（框架占位）词汇位已删除：v0.10.16 目录内清零（FEAT-041）
+ *  后渲染层死分支随 SHL-009 P0 一并退役 —— 占位语义统一由能力门禁
+ *  （CapabilityGuardCard + fix action）表达，不再有「路线图中」状态卡。
  *
  * 分界纪律（v0.8.0 收紧）：**只有「自带完整引擎」的能力才做成插件**——
  * 构建底座（Alpine+PRoot）、病毒特征引擎（ClamAV 级）、整机虚拟机
@@ -60,7 +63,6 @@ enum class ToolStatus(val label: String) {
     READY("可用"),
     BUILT_IN("内置"),
     PLUGIN("插件承载"),
-    FRAMEWORK("路线图中"),
 }
 
 data class ToolDef(
@@ -102,6 +104,9 @@ object ToolCatalog {
     /** N-DO-001（v0.10.19）：设备管理器能力面板（官方 DPM 通道，零 Shizuku 依赖）。 */
     const val ID_DEVICE_ADMIN = "device-admin"
 
+    /** N-DL-001（v0.11.x）：多线程下载器（零能力门槛，直链下载工具）。 */
+    const val ID_DOWNLOADER = "downloader"
+
     /** N-PRV-001（v0.10.10）：隐私守卫占位转正。 */
     const val ID_PRIVACY_GUARD = "privacy-guard"
 
@@ -128,6 +133,12 @@ object ToolCatalog {
     /** SHL-008（v0.11.14）：Provider 能力探测页（变体 × 能力面只读诊断）。 */
     const val ID_PROVIDER_PROBE = "provider-probe"
 
+    /** N-SCN-001（v0.12 M3）：场景化性能引擎（DC-017 配置档 + 差异预览）。 */
+    const val ID_SCENARIO_ENGINE = "scenario-engine"
+
+    /** N-VIZ-001（v0.12 M3）：设备健康时间线（本地遥测，零网络）。 */
+    const val ID_TELEMETRY = "telemetry"
+
     /**
      * 仪表盘快捷工具单一数据源（FEAT-039 FR-007）：此前 `items(count = 4)`
      * 与 `listOf(...)` 双源，增删项必出 off-by-one；现在 count / key 全部
@@ -148,8 +159,12 @@ object ToolCatalog {
     private val NONE: Set<Capability> = emptySet()
     private val DO: Set<Capability> = setOf(DHZ, DAD)
 
-    private fun mode(name: String, required: Set<Capability>, note: String) =
-        ToolMode(name = name, required = required, note = note)
+    private fun mode(
+        name: String,
+        required: Set<Capability>,
+        note: String,
+        deprecated: Boolean = false,
+    ) = ToolMode(name = name, required = required, note = note, deprecated = deprecated)
 
     /** 只读 / 预览零权限 + 执行需 Shizuku 的标准双模式。 */
     private fun shizukuDual(readonly: String, exec: String, vararg extra: ToolMode): List<ToolMode> =
@@ -302,6 +317,35 @@ object ToolCatalog {
                 guide = ToolGuide.SHIZUKU,
             ),
         ),
+        ToolDef(
+            id = ID_SCENARIO_ENGINE,
+            title = "场景性能引擎",
+            category = ToolCategory.SYSTEM,
+            status = ToolStatus.BUILT_IN,
+            iconKey = "speed",
+            access = ToolAccess(
+                required = NONE,
+                modes = listOf(
+                    mode("本地预览", NONE, "零授权，纯函数差异预览"),
+                    mode("下发配置档", setOf(SH), "逐字段读回断言"),
+                ),
+                guide = ToolGuide.SHIZUKU,
+            ),
+        ),
+        ToolDef(
+            id = ID_TELEMETRY,
+            title = "设备健康时间线",
+            category = ToolCategory.SYSTEM,
+            status = ToolStatus.BUILT_IN,
+            iconKey = "timeline",
+            access = ToolAccess(
+                required = NONE,
+                modes = listOf(
+                    mode("本地回看", NONE, "零授权，纯本机数据"),
+                    mode("周期采样", NONE, "默认关，用户开启"),
+                ),
+            ),
+        ),
 
         // ── 终端与脚本（v0.8.0 内置化：Shizuku Shell 真实执行）──────────
         ToolDef(
@@ -330,7 +374,14 @@ object ToolCatalog {
                 required = setOf(SH),
                 modes = shizukuDual(
                     "编排 JSON", "执行步骤链",
-                    mode("自动确认", setOf(SH, ACC), "代点系统弹窗"),
+                    // N-ACC-001（v0.12）：无障碍代点已下线 —— 该模式仅作兼容期
+                    // 展示残留（deprecated），替代路径见系统控制中心权限策略模板。
+                    mode(
+                        "自动确认",
+                        setOf(SH, ACC),
+                        "已降级：请改用系统控制中心的权限策略模板",
+                        deprecated = true,
+                    ),
                 ),
                 guide = ToolGuide.SHIZUKU,
             ),
@@ -463,13 +514,20 @@ object ToolCatalog {
             status = ToolStatus.BUILT_IN,
             iconKey = "bolt",
             access = ToolAccess(
-                required = setOf(SH, ACC),
+                // N-ACC-001（v0.12）：代点模式已降级，无障碍不再作为执行能力，
+                // 整页门禁降为 Shizuku 单门槛（与 ID_TASK_BLUEPRINT 同构）。
+                required = setOf(SH),
                 modes = listOf(
                     mode("编排编辑", NONE, "无需授权"),
                     mode("命令编排", setOf(SH), "系统级执行"),
-                    mode("代点", setOf(ACC), "无障碍点击"),
+                    mode(
+                        "代点",
+                        setOf(ACC),
+                        "已降级：请改用系统控制中心的权限策略模板",
+                        deprecated = true,
+                    ),
                 ),
-                guide = ToolGuide.ACCESSIBILITY,
+                guide = ToolGuide.SHIZUKU,
             ),
         ),
 
@@ -499,7 +557,7 @@ object ToolCatalog {
         ),
         ToolDef(
             id = ID_LIVE_WALLPAPER,
-            title = "动态壁纸",
+            title = "应用内壁纸",
             category = ToolCategory.DESKTOP,
             status = ToolStatus.BUILT_IN,
             iconKey = "wallpaper",
@@ -516,6 +574,19 @@ object ToolCatalog {
             access = ToolAccess(
                 required = NONE,
                 modes = shizukuDual("netstats 只读", "细粒度审计"),
+            ),
+        ),
+
+        // ── N-DL-001（v0.11.x）：多线程下载器（网络守护域，零能力门槛）──
+        ToolDef(
+            id = ID_DOWNLOADER,
+            title = "多线程下载器",
+            category = ToolCategory.NETWORK,
+            status = ToolStatus.BUILT_IN,
+            iconKey = "download",
+            access = ToolAccess(
+                required = NONE,
+                modes = listOf(mode("直链下载", NONE, "无需授权")),
             ),
         ),
 
@@ -552,6 +623,37 @@ object ToolCatalog {
         tools.filter { it.category == category }
 
     fun byId(id: String): ToolDef? = tools.firstOrNull { it.id == id }
+
+    /**
+     * 全量工具 id 集（N-UI-003 R08：快捷工具偏好的合法 id 域）。
+     * `QuickToolsPrefs.normalize` 用它裁决「未知 id 静默丢弃」；与
+     * [byId] 同一数据源，不引入第二事实源。
+     */
+    val allIds: Set<String> = tools.map { it.id }.toSet()
+
+    /**
+     * 功能页工具搜索（N-SRCH-001）：关键词在全量目录中过滤工具。
+     *
+     * 匹配面 = id / 标题 / 插件 id / 分类 id / 分类标题（一律小写化后
+     * contains，中文按原字符直接比对）；空白关键词 = 浏览态，返回全量
+     * 目录 —— 与分类视图同一数据源，不引入第二事实源。结果保持目录
+     * 注册序（目录按分类手工编排，序即语义），不做相关性排序。
+     */
+    fun search(rawQuery: String): List<ToolDef> {
+        val query = rawQuery.trim().lowercase()
+        if (query.isEmpty()) return tools
+        return tools.filter { tool -> searchHaystack(tool).contains(query) }
+    }
+
+    /** 单工具可检索文本：id / 标题 / 插件 id / 分类 id / 分类标题（小写）。 */
+    private fun searchHaystack(tool: ToolDef): String =
+        listOfNotNull(
+            tool.id,
+            tool.title,
+            tool.pluginId,
+            tool.category.id,
+            tool.category.title,
+        ).joinToString(separator = " ").lowercase()
 
     /** 插件承载形态的工具数（仪表盘统计用）。 */
     val pluginDrivenCount: Int get() = tools.count { it.status == ToolStatus.PLUGIN }

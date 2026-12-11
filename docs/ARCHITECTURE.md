@@ -13,6 +13,7 @@
 │ :feature:disguise │ :feature:onboarding │ :feature:settings    │
 │ :feature:appmgr │ :feature:shizukukit │ :feature:qrcraft         │
 │ :feature:blueprint │ :feature:island │ :feature:wallpaper        │
+│ :feature:background │ :feature:interactive（动态背景族 N-BG）   │
 │      （纯 Compose 界面层，依赖注入经由参数，不感知 DI 容器）      │
 ├───────────────┴───────────────┴───────────────────────────────┤
 │ :core:designsystem（M3 主题 + 液态玻璃组件）                    │
@@ -30,6 +31,14 @@
 
 - `app → feature:* → designsystem → vendor:backdrop`
 - `feature:* → core:{common,plugin,update,shell}`
+- `feature:interactive → feature:background → core:common`（N-BG-001 §3.2：
+  动态背景族依赖单向；契约 / 策略 / 数学在 core:common 纯 JVM；零 vendor 引用）
+- `.mpkg` 发现层（N-BG-009）：索引契约与 find 解析在 `core:common` 纯 JVM
+  （MpkgScanModels / MpkgFindOutputParser），三通道扫描内核与预览供给在
+  `feature:background`（MpkgScanner / MpkgScanStore / MpkgPreviewSource），
+  扫描页与预览面板在 `feature:settings`，外部 ACTION_VIEW 入口
+  `MpkgOpenActivity` 在 `app`；识别判定复用 N-BG-008 决策表（零第二套
+  判定）；索引 abyss-mpkg-scan-v1 与 DC-014 清单严格分界（零清单写入）
 - `core:plugin → core:update → core:common`；`core:plugin → plugin-sdk`
 - `core:preview`：Android 库（Compose UI + 系统 PdfRenderer / WebView 沙箱），
   但契约 / 路由 / 解析三层是纯 Kotlin，`:core:preview:testDebugUnitTest`

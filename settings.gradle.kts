@@ -1,14 +1,13 @@
 pluginManagement {
     repositories {
-        // NIA（android/nowinandroid）同款纪律：google() 只解析 Google 系 group，
-        // 防止其它坐标误走 google() 拉到非预期构件，同时减少无谓元数据请求。
-        google {
-            content {
-                includeGroupByRegex("com\\.android.*")
-                includeGroupByRegex("com\\.google.*")
-                includeGroupByRegex("androidx.*")
-            }
-        }
+        // NIA（android/nowinandroid）同款纪律原本在此对 google() 做 group
+        // 过滤；AGP 9.1.1（M3E 改版 U0）的插件类路径含 Google Maven 独有的
+        // 再分发构件（org.ow2.asm:asm 9.9 / org.jetbrains.kotlin:kotlin-stdlib
+        // 2.2.21 / org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm 1.9.0，
+        // CI run #427 实证 Central / Plugin Portal 均无），过滤导致插件解析
+        // 失败 —— 故插件解析层放开 google()；下方 dependencyResolutionManagement
+        // 的项目依赖纪律保持不动（业务依赖仍只认 Google 系 group）。
+        google()
         mavenCentral()
         gradlePluginPortal()
     }
@@ -42,6 +41,7 @@ rootProject.name = "abyss-tools"
 // :vendor:backdrop         液态玻璃底层（Kyant0/AndroidLiquidGlass vendored，Apache-2.0）
 // :core:common             纯 Kotlin：SemVer / UiState / 工具目录 / 渠道常量
 // :core:designsystem       M3 主题 + 液态玻璃组件库（GlassSurface / 玻璃底栏）
+// :core:appearance         外观背景层（ARC-013：契约 / StackBlurKernel 纯 JVM 内核 + 解码缓存 / AppearanceBackdrop）
 // :core:update             补丁更新引擎（version.json/patches.json 客户端 + 补丁应用）
 // :core:plugin             插件框架（仓库索引拉取 / 安装器 / 插件补丁通道）
 // :core:shell              Shizuku 执行层（伪装四件套 / 内置工具的 adb shell 通道）
@@ -57,10 +57,13 @@ include(":app")
 include(":vendor:backdrop")
 include(":core:common")
 include(":core:designsystem")
+include(":core:appearance") // ARC-013：外观背景层（自定义背景 + 静态预模糊，纯 JVM 内核 + Android 薄实现）
+include(":core:wallpaper-bridge") // N-WP-008 M0：系统壁纸层映射（T0 透传 + T1 语义色；T2 待探针 + ADR-019，M1）
 include(":core:update")
 include(":core:plugin")
 include(":core:shell")
 include(":core:preview")
+include(":core:linux-runtime")
 include(":plugin-sdk:plugin-api")
 include(":feature:dashboard")
 include(":feature:navhub")
@@ -86,3 +89,11 @@ include(":feature:widgets")     // 组件工坊（黑洞动态时钟桌面组件
 include(":feature:privacyguard") // 隐私守卫（N-PRV-001：FLAG_SECURE 防截屏 + appops 时序监控）
 include(":feature:battery")        // 电池与性能（N-BAT-001：耗电排行 / 后台收编 / 内存信息）
 include(":feature:guard")       // 深渊护盾（病毒拦截 / 锁机自救：音量键快捷触发 + 应急处置 + 自保护）
+// N-BG-001 §3.2（第 33 / 34 个模块）：自定义动态背景族 ——
+//   background = SAF 导入 / DC-014 清单 / poster / 播放面 / 采样面 / 系统壁纸桥
+//   interactive = .mpkg 本地解包（N-BG-005）+ 四类轻量互动（TOUCH / GYRO / TIME / POWER）
+include(":feature:background")     // 动态背景（N-BG-001~004：双平面播放 / 采样解耦 / 系统壁纸）
+include(":feature:interactive")    // 互动壁纸（N-BG-005：.mpkg 解包 + 轻量互动引擎）
+// N-DL-001（第 35 个模块）：多线程下载器 —— 纯 JVM 引擎内核（探测 / 块表 /
+//   控制文件 / 分级重试 / 三级校验）+ HttpURLConnection 传输 + 前台服务 + 任务页
+include(":feature:downloader")     // 多线程下载器（N-DL-001：Range 分块 / 双文件持久化 / 完成断言）

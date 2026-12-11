@@ -9,6 +9,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,14 +33,20 @@ import kotlin.math.roundToInt
  * 3. **静止不跑任何循环动画**：常驻底栏做无限缓动高光会让背景每帧重录，
  *    Convx 实测约 45fps 全屏重采样、耗电 ~400mA，最终把高光角度冻结在中点。
  *    本类只在拖动 / 切 tab / 显式滚动相位更新时变值，静止时零 invalidate。
- * 4. **速度驱动拉伸与动量**：velocity 归一化到 [-1,1]，stretch = |velocity|
- *    决定液滴横向拉长与光带被「甩」到后方的距离；松手按速度外推 ~0.4
- *    个 tab 再吸附（快甩多走一档，慢拖不受影响），spring 回弹。
+ * 4. **速度只驱动流光；液滴形状永不拉伸（2026-12-11 变更）**：velocity
+ *    归一化到 [-1,1]，stretch = |velocity| 只决定光带被「甩」到后方的
+ *    距离与展宽（4d 流光 / AGSL uStretch）—— 不再参与任何 scaleX/scaleY
+ *    形变（旧「横向拉长 1.34×」即用户反馈的「拖动会拉长」，已下线）；
+ *    **松手不再按速度外推**（旧 `projected = index + velocity * 0.4`
+ *    的动量甩档已删除）—— target = round(当前连续索引)，快甩不越档，
+ *    吸附 spring 阻尼 0.9（小幅、无甩动）。取消（手势打断 / 系统返回）
+ *    保守回到 fromIndex，不提交路由。
  */
 @Stable
 class AbyssLiquidMotion internal constructor(
     initialIndex: Float,
-    private val itemCount: Int,
+    /** 档位数（只读暴露：吸附目标的索引钳制上界）。 */
+    val itemCount: Int,
     private val scope: CoroutineScope,
 ) {
     private val indexAnim = Animatable(initialIndex)
@@ -74,17 +81,38 @@ class AbyssLiquidMotion internal constructor(
     private val _isDragging = mutableStateOf(false)
     val isDragging: State<Boolean> get() = _isDragging
 
+    /**
+     * 吸附中标志（N-UI-003 R05）：松手 → 吸附 spring 跑完的窗口。
+     * 该窗口内外部 selectedIndex 仍不回灌（回灌会与吸附弹簧抢同一个
+     * Animatable，液滴先弹回旧档再修正）；页面预览层凭它保持到收敛。
+     */
+    private val _isSettling = mutableStateOf(false)
+    val isSettling: State<Boolean> get() = _isSettling
+
+    /** 拖动起点档（整数）：cancelDrag 的保守回位目标（不提交路由）。 */
+    private val _dragFromIndex = mutableIntStateOf(initialIndex.roundToInt().coerceIn(0, (itemCount - 1).coerceAtLeast(0)))
+    val dragFromIndex: State<Int> get() = _dragFromIndex
+
     /** 拖动事件串行化：pointerInput 每帧回调都 launch 会并发 snapTo 同一 Animatable。 */
     private var dragJob: kotlinx.coroutines.Job? = null
 
+    /** 吸附动画串行化：连续 endDrag / select 不并发抢 indexAnim。 */
+    private var settleJob: kotlinx.coroutines.Job? = null
+
     private val maxIndex: Float get() = (itemCount - 1).coerceAtLeast(0).toFloat()
 
-    /** 外部 selectedIndex 变化时平滑滑过去（单一事实源，不在手势里改路由）。 */
+    /**
+     * 外部 selectedIndex 变化时平滑滑过去（单一事实源，不在手势里改路由）。
+     *
+     * N-UI-003 R05 / §5.5：spring 阻尼 0.78 → 0.9 —— 小幅、无甩动，
+     * 与「停哪落哪」的吸附语义同款手感。
+     */
     fun select(index: Int) {
-        scope.launch {
+        settleJob?.cancel()
+        settleJob = scope.launch {
             indexAnim.animateTo(
                 index.coerceIn(0, itemCount - 1).toFloat(),
-                spring(dampingRatio = 0.78f, stiffness = 420f),
+                spring(dampingRatio = 0.9f, stiffness = 420f),
             )
         }
     }
@@ -95,6 +123,8 @@ class AbyssLiquidMotion internal constructor(
 
     fun beginDrag() {
         _isDragging.value = true
+        // R05：记录拖动起点档 —— cancelDrag 保守回位目标
+        _dragFromIndex.intValue = indexAnim.value.roundToInt().coerceIn(0, itemCount - 1)
         dragJob?.cancel()
         dragJob = null
         onPress()
@@ -116,29 +146,35 @@ class AbyssLiquidMotion internal constructor(
     }
 
     /**
-     * 松手：吸附 + 惯性预测，拉伸/速度/按压三项并行回弹，最后提交路由。
+     * 松手：吸附 + 提交路由（N-UI-003 R05 重写）。
      *
-     * 动量（v0.8.4 调优）：快甩按归一化速度外推 ~0.4 个 tab 再吸附 ——
-     * 手指跟手、动量交给弹簧（iOS 液滴手感）；慢速拖动 velocity≈0 不
-     * 外推，行为与纯吸附一致。cancelDrag 不做预测（手势被打断 = 保守回位）。
+     *  - **禁用动量外推**：target = round(当前连续索引)，快甩不越档
+     *    （旧 `velocity * 0.4` 外推与「停在哪就落哪」直接冲突，已删除）；
+     *  - 拉伸 / 速度 / 按压三项并行回弹，index 吸附 spring（阻尼 0.9）；
+     *  - [onSettle] 在**吸附动画收尾**时才回调 —— 页面预览层与液滴同步
+     *    收敛后再 selectTab，预览不闪回旧页（R05 §5.4 状态机 SETTLING 态）。
      */
     fun endDrag(onSettle: (Int) -> Unit) {
         _isDragging.value = false
         dragJob?.cancel()
         dragJob = null
-        val projected = indexAnim.value + velocityAnim.value * 0.4f
-        val target = projected.roundToInt().coerceIn(0, itemCount - 1)
-        scope.launch {
+        val target = indexAnim.value.roundToInt().coerceIn(0, itemCount - 1)
+        _isSettling.value = true
+        settleJob?.cancel()
+        settleJob = scope.launch {
             launch { stretchAnim.animateTo(0f, spring(0.70f, 300f)) }
             launch { velocityAnim.animateTo(0f, spring(0.70f, 260f)) }
             launch { pressAnim.animateTo(0f, tween(180)) }
+            indexAnim.animateTo(target.toFloat(), spring(dampingRatio = 0.9f, stiffness = 420f))
+            _isSettling.value = false
+            onSettle(target)
         }
-        // 吸附走 select 单一入口：外部 selectedIndex 随后变化时 LaunchedEffect
-        // 会以同值再调一次 select，不会两条弹簧抢同一个 Animatable。
-        select(target)
-        onSettle(target)
     }
 
+    /**
+     * 取消：保守回 [dragFromIndex]（拖动起点档），不提交路由 —— 手势被打断
+     * （系统返回 / 新手势抢占）时用户意图不可判定，回起点是最不惊讶的落点。
+     */
     fun cancelDrag() {
         _isDragging.value = false
         dragJob?.cancel()
@@ -148,7 +184,7 @@ class AbyssLiquidMotion internal constructor(
             launch { velocityAnim.animateTo(0f, spring(0.70f, 260f)) }
             launch { pressAnim.animateTo(0f, tween(180)) }
         }
-        select(indexAnim.value.roundToInt().coerceIn(0, itemCount - 1))
+        select(_dragFromIndex.intValue)
     }
 
     /**
@@ -173,9 +209,12 @@ fun rememberAbyssLiquidMotion(
     }
     val currentSelected by rememberUpdatedState(selectedIndex)
 
-    // 外部状态 → 内部动画；拖动中不回灌（手势优先），松手后由 select 收敛。
-    LaunchedEffect(motion.isDragging.value, currentSelected) {
-        if (!motion.isDragging.value) motion.select(currentSelected)
+    // 外部状态 → 内部动画；拖动 / 吸附中不回灌（手势与吸附优先），松手
+    // 收敛后由 select / endDrag 收口。N-UI-003 R05：isSettling 窗口内
+    // 同样不回灌 —— 外部 selectedIndex 还是旧档，回灌会与吸附弹簧抢
+    // indexAnim（液滴先弹回旧档再修正的实机退化）。
+    LaunchedEffect(motion.isDragging.value, motion.isSettling.value, currentSelected) {
+        if (!motion.isDragging.value && !motion.isSettling.value) motion.select(currentSelected)
     }
     return motion
 }

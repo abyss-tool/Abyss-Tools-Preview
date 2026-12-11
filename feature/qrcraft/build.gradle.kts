@@ -8,14 +8,13 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 //     也不依赖 core:common（无远端数据 / UiState 诉求）。
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
 android {
     namespace = "com.abyss.tools.feature.qrcraft"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

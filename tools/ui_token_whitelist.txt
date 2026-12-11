@@ -1,0 +1,28 @@
+# UI-TOKEN · 硬编码 token 例外登记（M3E 改版 §10，fail-closed：每条例外必须写关联编号）
+#
+# 格式：<仓库相对路径>    # <M3E-U4> <理由>
+# 规则（tools/ui_token_lint.py 消费）：
+#   1. 业务页（feature/** 与 app/** 的 src/main 源集）禁止新增
+#      Color(0x… / RoundedCornerShape(数字…) / tween( / spring( ——
+#      颜色与形状一律走 MaterialTheme.colorScheme / shapes，动效一律走
+#      MaterialTheme.motionScheme（ARC-006 / M3E 改版 D-1）；
+#   2. 没有关联编号的行判为未登记 → CI 红；理由必须说明「为什么还不能收口」；
+#   3. 例外是债务，不是许可：对应文件迁移到语义 token 后必须删除本行
+#      （过期例外一样是漂移，ui_token_lint 对已收敛文件的白名单行同样报错）。
+#
+# 存量清偿记录（N-UI-002 FR-004 / D-03，白名单 12 → 0）：
+#   - PR-2：DashboardScreen / OnboardingScreen / PluginScreens / UpdateFailureSheet
+#   - PR-3：AppOpsPanel / ShizukuKitScreen / ShizukuKitShared
+#   - PR-4：SignalSpoofScreen（RemoteViews 仿真色 → RemoteViewSimPalette）
+#   - PR-5：IslandPrefs / QrPalette（预设色板 → PresetSwatches）、IslandUi（呼吸
+#     动效 → motionScheme）、AbyssRoot（转场 → motionScheme，NAV_TRANSITION_MS 删除）
+# 白名单当前为空 —— 新增例外必须带 <M3E-U4>（或后续裁决）关联编号与理由。
+#
+# DC-020 · abyss-paging-motion-v1 追加（分页过渡壳 View 层红线）：
+#   - app/**/ui/paging/** 除 T1/T2/T3a/T3b 外加扫 T3c
+#     （ValueAnimator.ofFloat(数字字面量…) → ElasticMath + PagingMotionTokens）
+#     与 T3d（.setDuration(数字…) / .duration = 数字… → PagingMotionTokens 常量）；
+#   - 该路径的例外行除 <M3E-U4> 外必须另带「过期:vX.Y.Z」过期版本
+#     （当前版本取 AppInfo.VERSION_NAME，到达/超过过期线即报错——
+#     过期行报错，续期走显式改行，fail-closed）；
+#   - 示例：app/src/…/ui/paging/X.kt  # <M3E-U4> <DC-020> 过期:v0.12.3 理由

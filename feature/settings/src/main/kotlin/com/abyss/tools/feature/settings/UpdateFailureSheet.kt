@@ -2,6 +2,7 @@ package com.abyss.tools.feature.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -64,7 +65,9 @@ fun UpdateFailureSheet(
                 Box(
                     Modifier
                         .width(36.dp).height(4.dp)
-                        .background(cs.outlineVariant, RoundedCornerShape(2.dp))
+                        // N-UI-002 FR-004：2dp 字面量 → 形状 token（4dp 高胶囊
+                        // 全圆角 = 原 2dp 视觉逐字一致）
+                        .background(cs.outlineVariant, CircleShape)
                 )
             }
 
@@ -72,8 +75,9 @@ fun UpdateFailureSheet(
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(32.dp).background(categoryColor.copy(alpha = 0.15f),
-                    RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                    Text(categoryIcon, fontSize = 14.sp)
+                    MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
+                    // N-UI-002 FR-003：emoji 显式取色（onSurface，与 Mono 档单色降级同构）
+                    Text(categoryIcon, fontSize = 14.sp, color = cs.onSurface)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(failure.formatUserMessage(),
@@ -84,7 +88,8 @@ fun UpdateFailureSheet(
             }
 
             // 建议卡片
-            Surface(color = cs.surfaceContainerLowest, shape = RoundedCornerShape(12.dp)) {
+            // N-UI-002 FR-004：12dp 字面量 → shapes.medium（十级阶梯，值不变）
+            Surface(color = cs.surfaceContainerLowest, shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
                         if (failure.reason.recoverable) "✅ 这个问题通常可以自行恢复"
@@ -152,6 +157,8 @@ private fun suggestionFor(r: UpdateFailureReason): String = when (r) {
     UpdateFailureReason.MIRROR_ALL_UNREACHABLE,
     UpdateFailureReason.HTTP_5XX_SERVER ->
         "当前所有镜像均不可用，可能是服务器临时故障，建议 5–10 分钟后再试。"
+    // N-UPD-004 v3（v0.12.20）· 实验下线裁决：SLOW_LINK / CHUNK_VERIFY_FAILED /
+    // RESUME_STALE 三类实验失败引导随实验链移除（相关失败回归既有分类映射）。
     UpdateFailureReason.SSL_HANDSHAKE_FAILED,
     UpdateFailureReason.HTTP_REDIRECT_TO_UNTRUSTED_HOST ->
         "可能是网络被劫持、公司代理或证书异常，请先尝试切换到可信网络。如问题持续，勿继续安装。"

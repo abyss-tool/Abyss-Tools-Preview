@@ -13,8 +13,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
-    alias(libs.plugins.kotlin.compose)
+        alias(libs.plugins.kotlin.compose)
     // v0.8.x：BackupArchive（蓝图层备份包）的 @Serializable manifest 走
     // kotlinx-serialization —— 纯 JVM 单测同样依赖编译器插件生成 serializer。
     alias(libs.plugins.kotlin.serialization)
@@ -22,7 +21,7 @@ plugins {
 
 android {
     namespace = "com.abyss.tools.feature.backup"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 26

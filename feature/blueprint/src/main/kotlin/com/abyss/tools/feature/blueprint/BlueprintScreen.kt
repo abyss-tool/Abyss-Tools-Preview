@@ -201,7 +201,6 @@ fun BlueprintScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
     ) {
         BlueprintHeader(onBack = onBack) {
             StatusChip(text = "JSON 编排", tone = ChipTone.INFO)
@@ -225,7 +224,13 @@ fun BlueprintScreen(
                 Tab(
                     selected = current == tab,
                     onClick = { tab = current },
-                    text = { Text(current.title) },
+                    text = {
+                        Text(
+                            current.title,
+                            // N-UI-002 FR-003：tab 文字显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    },
                 )
             }
         }
@@ -336,6 +341,8 @@ private fun LibraryTab(
                                 text = "蓝图库",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
+                                // N-UI-002 FR-003：标题显式取色（onSurface）
+                                color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
                                 text = "内置 ${snapshot.blueprints.size - snapshot.userIds.size} 个 · " +
@@ -421,6 +428,8 @@ private fun BlueprintLibraryRow(
                     text = manifest.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：行卡标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -577,6 +586,8 @@ private fun AutomationTab(
                             text = "自动化调度",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
+                            // N-UI-002 FR-003：标题显式取色（onSurface）
+                            color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
                             text = "AlarmManager 精确闹钟 · 间隔循环或每日定时 · 重启自动恢复",
@@ -629,6 +640,8 @@ private fun AutomationTab(
                                     text = manifest.name,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.SemiBold,
+                                    // N-UI-002 FR-003：行卡标题显式取色（onSurface）
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -676,6 +689,8 @@ private fun HistoryTab(
                     text = "执行历史",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "最近 ${BlueprintStore.MAX_RUNS} 条 · 手动运行与定时调度一视同仁",
@@ -728,6 +743,8 @@ private fun RunRow(
                     text = nameById[run.blueprintId] ?: run.blueprintId,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    // N-UI-002 FR-003：行卡标题显式取色（onSurface）
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

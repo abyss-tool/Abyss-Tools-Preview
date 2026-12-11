@@ -76,6 +76,50 @@ data class AbyssGlassPalette(
             clearDropletTint = Color(0x0A0A0E13),
             clearIndicatorAlpha = 0.06f,
         )
+
+        /**
+         * 单色档（ARC-012 §4.5 / D-7 / D-8）：全中性、零玻璃质感 ——
+         * Mono 底栏走实底 `#1C1C1C` + 顶部 2dp 白色指示条（§7.5），
+         * 不再 blur / lens / 液滴。本色板仅为保底注入（AbyssGlassSurface
+         * 在 Mono 档不会走真实采样分支，底栏另有 Mono 实底绘制）；
+         * 阴影全部纯黑中性，高光 BlendMode 换 SrcOver 防低版本
+         * `BlendMode.Plus` 过曝（§11 平台兼容）。
+         */
+        val Mono = AbyssGlassPalette(
+            barTintStart = Color(0xFF1C1C1C).copy(alpha = 0f),
+            barTintEnd = Color(0xFF1C1C1C).copy(alpha = 0f),
+            rimColor = Color(0xFF2A2A2A),
+            innerShadowColor = Color.Black.copy(alpha = 0.30f),
+            ambientShadowColor = Color.Black.copy(alpha = 0.40f),
+            spotShadowColor = Color.Black.copy(alpha = 0.40f),
+            highlightBlendMode = androidx.compose.ui.graphics.BlendMode.SrcOver,
+            dropletTint = Color(0xFF1C1C1C),
+            dropletIndicatorAlpha = 0f,
+            clearDropletTint = Color(0xFF1C1C1C),
+            clearIndicatorAlpha = 0f,
+        )
+
+        /**
+         * 赛博档（ARC-014 §7）：近黑实底 + 荧光黄指示语义 —— 赛博底栏走
+         * 实底 `#14141F` + 顶部 2dp 荧光黄指示条，与 Mono 变体同构镜像
+         *（无 blur / lens / 液滴，底栏另有实底绘制，本色板仅保底注入）；
+         * rim 用暗紫描边（1.38:1 装饰层，不承载信息），阴影全部纯黑
+         * 中性，高光 BlendMode 换 SrcOver 防低版本 `BlendMode.Plus`
+         * 过曝（与 Mono 变体 §11 平台兼容裁决同源）。
+         */
+        val Cyberpunk = AbyssGlassPalette(
+            barTintStart = Color(0xFF14141F).copy(alpha = 0f),
+            barTintEnd = Color(0xFF14141F).copy(alpha = 0f),
+            rimColor = Color(0xFF2E2E44),
+            innerShadowColor = Color.Black.copy(alpha = 0.30f),
+            ambientShadowColor = Color.Black.copy(alpha = 0.40f),
+            spotShadowColor = Color.Black.copy(alpha = 0.40f),
+            highlightBlendMode = androidx.compose.ui.graphics.BlendMode.SrcOver,
+            dropletTint = Color(0xFF14141F),
+            dropletIndicatorAlpha = 0f,
+            clearDropletTint = Color(0xFF14141F),
+            clearIndicatorAlpha = 0f,
+        )
     }
 }
 
@@ -95,9 +139,19 @@ object AbyssGlass {
 /**
  * 根据 M3 主色派生玻璃色板（动态取色档使用）。
  * 取色板基础上做白膜/黑膜覆盖，保持玻璃质感又不丢失主题主色。
+ * ARC-012 D-8：`mono = true` 时一律返回 [AbyssGlassPalette.Mono] ——
+ * 动态取色档与 Mono 档互斥，Mono 下永不取壁纸种子色。
+ * ARC-014 D-2：`cyberpunk = true` 时一律返回 [AbyssGlassPalette.Cyberpunk] ——
+ * 同构裁决，赛博下永不取壁纸种子色（主题语义优先）。
  */
 @Composable
-fun derivedGlassPalette(darkTheme: Boolean): AbyssGlassPalette {
+fun derivedGlassPalette(
+    darkTheme: Boolean,
+    mono: Boolean = false,
+    cyberpunk: Boolean = false,
+): AbyssGlassPalette {
+    if (mono) return AbyssGlassPalette.Mono
+    if (cyberpunk) return AbyssGlassPalette.Cyberpunk
     val scheme = MaterialTheme.colorScheme
     return if (darkTheme) {
         // 动态深色：基于 surface 做黑膜

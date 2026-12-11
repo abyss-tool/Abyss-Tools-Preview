@@ -195,6 +195,45 @@ patch-manifest.json          # 必须在包根
 发布后 `Abyss-Plugins` 的 `sync-index.yml`（每日 12:00 UTC / 手动）自动把
 新版本汇入 `plugins.json`。
 
+## 热补丁差分链（N-UPD-004，v0.12 起；v3 实验下线见下）
+
+**契约演进（只加可选字段，schema 不换，旧客户端零破坏）**：
+
+- `version.json` 的 `patch` 写入真实差分对象（旧链恒 `null`），字段含
+  `baseSha256` / `targetSha256`（必填，缺失客户端跳过合成回退整包）与
+  `compression`（`xdelta3-lzma`）；
+- `patches.json` 可含 `aggregates[]`（聚合直达窗口：`fromTag → latestTag`
+  单跳差分，条目 toTag 必须等于 `latestTag`，窗口 ≤ 8）——
+  **v0.12.20 起（N-UPD-004 v3）客户端不再读该字段**（BFS 天然按最短路
+  消费 patches[] 内的同构聚合腿），字段保留为通道元数据，
+  `ignoreUnknownKeys` 前向兼容；
+- 同理，`download` 的可选 `chunkSize` / `chunkSha256s` 分片声明字段
+  客户端已停读（通道继续发布不影响任何版本客户端）；
+- 差分资产命名 `abyss-<fromTag>-to-<toTag>.vcdiff`，由
+  `tools/make_vcdiff.py`（xdelta3 `-S lzma`，与 `VcdiffDecoderTest` 夹具同
+  工艺）生成：基 APK 摘要门禁 → 回读自验（`xdelta3 -d`）→ 体积门禁
+  （≤ 0.25 × 整包，超限诚实跳过只发整包）；
+- **N-UPD-004 v3（v0.12.20）· 实验全量下线裁决**（用户指令：「下载速度
+  还没之前快，恢复之前的下载方式，实验性内容直接不要了」）：批量并发
+  验签（batch）、镜像健康分竞速（race）、条件分片（chunk）、聚合直达
+  增量（delta）、WiFi 闲时预热（prefetch）五条实验链与 v2 AUTO 内置化
+  **整体移除**，客户端下载回退 v0.11.49 基线行为（逐份验签拉取 + 单连接
+  `.part` 断点续传 + 整包 SHA-256 校验 + 整包缓存命中秒回 + 跨版本
+  补丁链一次合成到终态）；镜像目录 `mirrors.json`（ADR-016 方案 A）
+  客户端已停读（发布仓资产保留，择镜回退内置 `MirrorCatalog` +
+  `probeCache`）；
+- 门禁：`tools/validate_patch_channel.py`（local_gate [15/15]）校验夹具与
+  通道镜像（摘要 64 hex / chunk 成对 / 链无环 / 聚合窗口 ≤ 8 / 体积比
+  ≤ 0.25）—— 发布侧契约照常生效。
+
+**客户端决策优先级**（`UpdateChecker` §5.8，v3 基线）：`version.json.patch`
+直达 → BFS 多跳链（返回**全链路径**，一次合成到终态后安装）→ 整包；任何缺
+`baseSha256` / `targetSha256` 的条目一律跳过并 fail-closed 回退整包。
+
+**回滚**：客户端加速实验已整体下线（不存在回退开关 —— 实验链代码已删除，
+行为即 v0.11.49 基线）；发布侧停止传 `--patch-file` 即回 `patch=null`
+整包发布。
+
 ## 清单 detached 签名（v0.10 起，N-SEC-001）
 
 所有通道清单（version.json / patches.json / changelog.json / plugins.json /

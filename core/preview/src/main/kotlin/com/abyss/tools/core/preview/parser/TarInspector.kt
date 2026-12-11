@@ -32,7 +32,7 @@ class TarInspector(private val limits: ArchiveLimits = ArchiveLimits()) {
         var pendingLongName: String? = null
 
         while (true) {
-            val header = readFully(input, HEADER_SIZE)
+            val header = readFully(input, HEADER_SIZE.toLong())
             if (header.size < HEADER_SIZE) break
             if (header.all { it == 0.toByte() }) break // 结尾双零块
 
@@ -46,7 +46,7 @@ class TarInspector(private val limits: ArchiveLimits = ArchiveLimits()) {
             // GNU 长文件名：下一个数据块是真实名字
             if (typeFlag == 'L'.code.toByte()) {
                 val nameBlock = readFully(input, align512(size))
-                pendingLongName = readString(nameBlock, 0, size)
+                pendingLongName = readString(nameBlock, 0, size.toInt())
                 continue
             }
             // pax 扩展头 / 全局头：跳过

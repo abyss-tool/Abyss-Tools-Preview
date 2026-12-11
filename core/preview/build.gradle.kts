@@ -9,9 +9,10 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 //     WebView 的沙箱渲染（blockNetworkLoads + 全拦截）。
 //  4. 零第三方解析库：Markdown / CSV / JSON / XML / YAML / xlsx / docx /
 //     pptx / SVG / AXML 全部自研，grammar 编译进 dex。
+// AGP 9 起内置 Kotlin 支持：android.library 自带 Kotlin 编译，
+// 不再单独 apply kotlin.android（kotl.in/gradle/agp-built-in-kotlin）。
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 

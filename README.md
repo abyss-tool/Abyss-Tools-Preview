@@ -138,7 +138,7 @@
 | `:core:update` | 补丁更新引擎：`version.json` 客户端 + `abyss-patch-v1` 数据补丁（备份 / 回滚） |
 | `:core:plugin` | 插件框架：中心索引 / 安装器 / 插件补丁通道 / 会话授权 |
 | `:core:shell` | Shizuku 执行层：`adb shell` 网关 + 指令编排（可单测） |
-| `:core:preview` | 文件预览库（N-FPV-001~008）：离线只读预览内核，任何 Uri 都能打开一个页面（19 种解析器 / 四级降级链 / 零网络权限） |
+| `:core:preview` | 文件预览库（N-FPV-001~008）：离线只读预览内核，任何 Uri 都能打开一个页面（21 种解析器 / 四级降级链 / 零网络权限） |
 | `:plugin-sdk:plugin-api` | 插件契约（宿主 ↔ 插件共享 ABI，含 ABI 快照门禁） |
 | `:feature:appmgr` · `shizukukit` · `syspower` · `battery` · `guard` | 系统工具族：应用管理器 / Shizuku 工具箱 / 系统控制中心 / 电池与性能 / 深渊护盾 |
 | `:feature:terminal` · `scriptlab` · `blueprint` | 终端与脚本族：内置终端（VT/ANSI 内核）/ 脚本实验室 / 任务蓝图 |

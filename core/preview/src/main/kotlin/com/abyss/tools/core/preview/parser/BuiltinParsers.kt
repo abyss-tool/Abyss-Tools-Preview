@@ -39,6 +39,8 @@ object BuiltinParsers {
         PptxParserAdapter(),
         ArchiveParserAdapter(),
         ApkParserAdapter(),
+        EpubParserAdapter(),
+        RtfParserAdapter(),
         FontParserAdapter(),
         MediaParserAdapter(),
     )
@@ -695,5 +697,94 @@ class MediaParserAdapter : FormatParser {
             "MIDI" -> "midi"
             else -> "octet-stream"
         }
+    }
+}
+
+// ── EPUB / RTF ─────────────────────────────────────────────────────────
+
+/** EPUB 书籍信息：书名 / 作者 / 章节清单；章节内容由嵌套预览按需打开。 */
+class EpubParserAdapter : FormatParser {
+    override val key = "epub"
+    override val priority = 260
+
+    override fun supports(signal: FormatSignal): Match {
+        if (signal.extension == "epub" && isZip(signal.magic)) return Match.Exact
+        return if (signal.extension == "epub") Match.Likely else Match.None
+    }
+
+    override suspend fun parse(source: Source, request: PreviewRequest): PreviewResult {
+        val file = localFile(source)
+        val inspector = ArchiveInspector(
+            ArchiveLimits(
+                maxEntries = request.options.maxEntries,
+                maxRatio = request.options.maxUncompressedRatio,
+            ),
+        )
+        val book = EpubInspector.inspect(file, inspector)
+        val blocks = ArrayList<com.abyss.tools.core.preview.contract.DocBlock>()
+        if (!book.title.isNullOrBlank()) {
+            blocks.add(
+                com.abyss.tools.core.preview.contract.DocBlock.Heading(
+                    1,
+                    listOf(com.abyss.tools.core.preview.contract.RichSpan(book.title)),
+                ),
+            )
+        }
+        if (!book.author.isNullOrBlank()) {
+            blocks.add(
+                com.abyss.tools.core.preview.contract.DocBlock.Paragraph(
+                    listOf(com.abyss.tools.core.preview.contract.RichSpan(book.author)),
+                ),
+            )
+        }
+        blocks.add(
+            com.abyss.tools.core.preview.contract.DocBlock.ListBlock(
+                ordered = true,
+                items = book.chapters.map { chapter ->
+                    com.abyss.tools.core.preview.contract.ListItem(
+                        inlines = listOf(
+                            com.abyss.tools.core.preview.contract.RichSpan(
+                                chapter.label ?: chapter.href,
+                            ),
+                        ),
+                    )
+                },
+            ),
+        )
+        return PreviewResult.Ok(
+            com.abyss.tools.core.preview.contract.PreviewDescriptor.Document(
+                blocks = blocks,
+                toc = emptyList(),
+                kind = com.abyss.tools.core.preview.contract.DocKind.Epub,
+            ),
+        )
+    }
+}
+
+/** RTF：控制字剥离 → 纯文本窗口。 */
+class RtfParserAdapter : FormatParser {
+    override val key = "rtf"
+    override val priority = 245
+    private val maxLines = 5_000
+
+    override fun supports(signal: FormatSignal): Match {
+        if (signal.magic?.name == "RTF") return Match.Exact
+        return if (signal.extension == "rtf") Match.Likely else Match.None
+    }
+
+    override suspend fun parse(source: Source, request: PreviewRequest): PreviewResult {
+        val bytes = source.readAt(0, minOf(source.size, 8L * 1024 * 1024).toInt())
+        val text = RtfTextExtractor.extract(bytes)
+        val allLines = text.lines()
+        val truncated = allLines.size > maxLines
+        val lines = if (truncated) allLines.take(maxLines) else allLines
+        return PreviewResult.Ok(
+            PreviewDescriptor.Text(
+                lines = lines,
+                encoding = "RTF",
+                truncated = truncated,
+                lineCount = allLines.size,
+            ),
+        )
     }
 }

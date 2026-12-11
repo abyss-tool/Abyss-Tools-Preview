@@ -251,7 +251,7 @@ sealed interface PreviewDescriptor {
 
 enum class StructuredFormat { Json, Xml, Yaml }
 
-enum class DocKind { Docx, Pptx }
+enum class DocKind { Docx, Pptx, Epub }
 
 /** 富文本片段：Markdown / docx / pptx 共用。 */
 data class RichSpan(

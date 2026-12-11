@@ -8,7 +8,7 @@
 | 规格编号 | `N-FPV-003` |
 | 所属域 | 新增能力 |
 | 承载形态 | 新增能力（库模块 `:core:preview`） |
-| 当前状态 | 已实现（v0.11.30 · 19 个解析器 / 41 条魔数 / 28 种语言） |
+| 当前状态 | 已实现（v0.11.30 · 21 个解析器 / 41 条魔数 / 28 种语言） |
 | 优先级 / 里程碑 | P1 / M2 |
 | 组织与基线 | abyss-tool 组织；v0.11.27 / versionCode 101 |
 | 标签 | 预览 · 格式 · 路由 |
@@ -22,7 +22,7 @@
 | Markdown | md / markdown | `markdown` | 块级 + 行内 + TOC | 无 |
 | 结构化 | json / xml / yml / yaml | `json` / `xml` / `yaml` | 懒树、64 层 / 20 万节点 | 无 |
 | 表格 | csv / tsv / xlsx | `csv` / `xlsx` | 200 行 × 26 列窗口 | 无 |
-| 文档 | docx / pptx | `docx` / `pptx` | 标题 / 段落 / 表格 / 幻灯片 | 无 |
+| 文档 | docx / pptx / rtf / epub | `docx` / `pptx` / `rtf` / `epub` | docx 标题段落表格；pptx 幻灯片；rtf 控制字剥离纯文本；epub 书名作者章节清单 | 无 |
 | PDF | pdf | `pdf` | 页渲染 + 缩放 + 护眼 | 系统 PdfRenderer |
 | 图片 | png / jpg / gif / webp / bmp / ico / heic | `image` | 缩放 + 双击复位 | 系统 BitmapFactory |
 | 矢量 | svg | `svg` | Canvas 绘制 | 无 |
@@ -56,6 +56,9 @@
 | FR-003 | 扩展名缺失或伪造时，以魔数为准。 |
 | FR-004 | 无法识别时落 `binary`，不得抛异常到主线程。 |
 | FR-005 | 解析器 key 与 `preview-renderers.json` 登记一一对应。 |
+| FR-006 | tar / tar.gz 纯流式解析：512 字节头逐个读、数据块 skip、符号链接拒绝。 |
+| FR-007 | RTF 目标组（fonttbl / info / pict 等）整组丢弃，控制字剥离为纯文本。 |
+| FR-008 | EPUB 解析 container.xml → OPF（书名 / 作者 / spine 章节顺序）→ toc.ncx 章节名。 |
 
 ## 4. 验收判据
 

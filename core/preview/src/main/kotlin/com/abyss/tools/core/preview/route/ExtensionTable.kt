@@ -17,6 +17,7 @@ enum class FormatFamily(val key: String) {
     Image("image"),
     Svg("svg"),
     Media("media"),
+    Epub("epub"),
     Archive("archive"),
     Apk("apk"),
     Font("font"),
@@ -56,6 +57,7 @@ object ExtensionTable {
         // 容器
         for (ext in listOf("zip", "jar", "war", "apkz")) put(ext, FormatFamily.Archive)
         put("apk", FormatFamily.Apk)
+        put("epub", FormatFamily.Epub)
         for (ext in listOf("tar", "gz", "tgz", "bz2", "xz", "7z", "rar")) put(ext, FormatFamily.Archive)
 
         // 字体

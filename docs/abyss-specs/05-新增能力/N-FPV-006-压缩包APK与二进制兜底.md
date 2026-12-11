@@ -35,6 +35,12 @@
 
 预览只呈现事实，不校验信任链、不下「可信」结论。
 
+## 2.5 EPUB
+
+EPUB = ZIP + container.xml → OPF。只读三样：书名 / 作者（dc:title / dc:creator）、
+spine 章节顺序（manifest id ↔ href）、toc.ncx 章节名。章节正文（xhtml）由
+压缩包嵌套预览按需打开（复用 HTML 沙箱），本模块不整包解压。
+
 ## 3. 二进制兜底
 
 Binary 页内容：文件名 / 大小 / 魔数 / MIME 推测 / SHA-256（流式）/ 前 4KB hex dump

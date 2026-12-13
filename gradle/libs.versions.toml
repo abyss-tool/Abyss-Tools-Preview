@@ -54,7 +54,7 @@ robolectric = "4.18.1"
 # 提供 Theme.Material3（BNV 主题母体）与 Material3 控件属性。
 viewpager2 = "1.1.0"
 fragment = "1.8.9"
-material = "1.13.0"
+material = "1.14.0"
 junit = "4.13.2"
 # net.i2p.crypto:eddsa 0.3.0：纯 Java EdDSA (Ed25519) 实现，Android API 21+ 兼容，
 # 用于 N-SEC-001 通道清单 detached 签名验签（零原生依赖、长期稳定、minisign 可互验）。

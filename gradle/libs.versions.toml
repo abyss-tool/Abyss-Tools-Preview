@@ -53,7 +53,7 @@ robolectric = "4.18.1"
 # FragmentStateAdapter / ComposeView 的 ViewTree*Owner 接线；material 1.13.0
 # 提供 Theme.Material3（BNV 主题母体）与 Material3 控件属性。
 viewpager2 = "1.1.0"
-fragment = "1.8.9"
+fragment = "1.9.2"
 material = "1.13.0"
 junit = "4.13.2"
 # net.i2p.crypto:eddsa 0.3.0：纯 Java EdDSA (Ed25519) 实现，Android API 21+ 兼容，

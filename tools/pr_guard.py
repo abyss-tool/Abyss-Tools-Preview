@@ -67,7 +67,14 @@ SDK_PINS = {"targetSdk": 28, "minSdk": 26, "compileSdk": 37}
 R2_EXCLUDE_PREFIXES = ("core/common/", "vendor/")
 R2_TEST_MARKERS = ("/src/test/", "/src/androidTest/")
 R3_EXCLUDE_PREFIXES = ("vendor/",)
-R4_EXCLUDE_PREFIXES = ("core/designsystem/", "vendor/")
+# P8-D 收紧（2026-12-30）：允许范围由整个 core/designsystem/ 精确到规则文字
+# 「glass 包 + vendor 本体」。designsystem 其余子包（如 theme/hud）直引同属
+# 越界（存量 HudGlass.kt 已于 P8 合并批收口，此后按此口径防回潮）。
+R4_GLASS_PREFIXES = (
+    "core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/glass/",
+    "core/designsystem/src/test/kotlin/com/abyss/tools/core/designsystem/glass/",
+)
+R4_EXCLUDE_PREFIXES = R4_GLASS_PREFIXES + ("vendor/",)
 
 # R1 空体族：`{}` 与「仅注释体」`{ /* 待接线 */ }` 在运行时同样毫无效果 ——
 # 两种都要拒。构件（receiver）覆盖 onClick 与 clickable 的全部四种写法：
@@ -105,7 +112,15 @@ RE_SDK_PIN = re.compile(r"\b(targetSdk|minSdk|compileSdk)\s*=\s*\"?(\d+)\"?")
 RE_XML_SDK_PIN = re.compile(r"""android:(targetSdkVersion|minSdkVersion)\s*=\s*["'](\d+)["']""")
 XML_SDK_KEY = {"targetSdkVersion": "targetSdk", "minSdkVersion": "minSdk"}
 
-RE_BACKDROP_IMPORT = re.compile(r"\bimport\s+com\.kyant\.backdrop\b")
+# 行首锚定：`// import com.kyant…` 之类注释文本不会被误判为 import 语句
+#（scan() 入口另有 is_comment 整行排除，这里再收紧一层 —— 字符串内嵌
+# "import com.kyant" 文本的同形绕过也一并排除）。
+RE_BACKDROP_IMPORT = re.compile(r"^\s*import\s+com\.kyant\.backdrop\b")
+# FQ 直引补扫：不经 import 的全限定类型引用 / typealias 转发（如
+# `typealias X = com.kyant.backdrop.Backdrop`）——与 import 形态同罪。
+# 注释行已被 is_comment 排除；字符串中的 FQ 文本无代码依赖，但业务模块
+# 本就没有合法理由引用 vendored FQ 名，按违例处理（fail-closed）。
+RE_BACKDROP_FQREF = re.compile(r"(?<![\w.])com\.kyant\.backdrop\.[A-Za-z]")
 
 # R5 语言目录红线（N-LANG-001 §3.3）：app / core/* / feature/* 的 kotlin 源集
 # 只允许 Kotlin。非 Kotlin 语言一律走 §3.1 白名单目录，从根上堵住「顺手在
@@ -235,11 +250,13 @@ def scan(path: str, line_no: int, code: str) -> list[tuple[str, str]]:
             if val != SDK_PINS[key]:
                 violations.append(("R3", f"{path}: android:{m.group(1)}=\"{val}\"(钉 {SDK_PINS[key]})"))
 
-    # R4 玻璃 API 归口(.kt,allowlist:core/designsystem、vendor)
-    if (low.endswith(".kt")
-            and not path.startswith(R4_EXCLUDE_PREFIXES)
-            and RE_BACKDROP_IMPORT.search(code)):
-        violations.append(("R4", f"{path}: import com.kyant.backdrop"))
+    # R4 玻璃 API 归口(.kt,allowlist:glass 包 + vendor;P8-D 收紧 + FQ 直引补扫)
+    if low.endswith(".kt") and not path.startswith(R4_EXCLUDE_PREFIXES):
+        if RE_BACKDROP_IMPORT.search(code):
+            violations.append(("R4", f"{path}: import com.kyant.backdrop"))
+        elif RE_BACKDROP_FQREF.search(code):
+            violations.append(("R4", f"{path}: com.kyant.backdrop 全限定直引"
+                               "（typealias 转发 / 不经 import 的类型引用）"))
 
     return violations
 
@@ -407,9 +424,24 @@ def self_test() -> int:
         # R3 不许报(vendor 上游快照自钉 minSdk 21 / manifest 钉值正确)
         (vendor_kts, "minSdk = 21", None),
         ("app/src/main/AndroidManifest.xml", '<uses-sdk android:minSdkVersion="26" android:targetSdkVersion="28" />', None),
-        # R4 必须报(业务 UI 直连) / 不许报(designsystem 归口)
+        # R4 必须报(业务 UI 直连) / 不许报(glass 包 + vendor 归口)
         (kt, "import com.kyant.backdrop.Backdrop", "R4"),
         (ds, "import com.kyant.backdrop.Backdrop", None),
+        # P8-D 收紧：designsystem 非 glass 子包（theme/hud）同样越界
+        ("core/designsystem/src/main/kotlin/com/abyss/tools/core/designsystem/theme/hud/HudGlass.kt",
+         "import com.kyant.backdrop.Backdrop", "R4"),
+        # glass 测试源集与 vendor 本体精确放行
+        ("core/designsystem/src/test/kotlin/com/abyss/tools/core/designsystem/glass/GlassOpticsTest.kt",
+         "import com.kyant.backdrop.Backdrop", None),
+        ("vendor/backdrop/src/main/java/com/kyant/backdrop/Backdrop.kt",
+         "val x: com.kyant.backdrop.LayerBackdrop? = null", None),
+        # 注释里的 import 文本不算 import 语句（三类不混淆）
+        (kt, "// import com.kyant.backdrop.Backdrop（迁移说明）", None),
+        # FQ 直引绕过必须报（typealias 转发 / 不经 import 的类型引用）
+        (kt, "typealias MyBackdrop = com.kyant.backdrop.Backdrop", "R4"),
+        (kt, "val b: com.kyant.backdrop.Backdrop? = null", "R4"),
+        # 门面别名是既定归口路径，不报
+        (kt, "import com.abyss.tools.core.designsystem.glass.GlassBackdrop", None),
     ]
     failed = 0
     for path, code, expect in cases:
